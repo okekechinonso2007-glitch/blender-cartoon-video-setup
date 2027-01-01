@@ -105,7 +105,7 @@ class Story:
                 k, _, at = f.partition('@'); m = re.fullmatch(r"([a-z']*)([+-]?[\d.]*)", at.lower()); name, plus = m.groups() if m else ('?', '')
                 if name and name not in cues: raise SystemExit(f'Scene {i + 1}: the effect "{f}" waits for the word "{name}", but that word is not in the line: {line}')
                 fxs.append((k, (cues[name] if name else 0) + float(plus or 0)))
-            dread = float(opt.get('dread', dread)); s.scenes.append(dict(n=i + 1, start=t, secs=secs, caps=caps, cues=cues, fx=fxs, dread=dread, fn=fn)); t += secs
+            dread = float(opt.get('dread', dread)); s.scenes.append(dict(n=i + 1, start=t, secs=secs, caps=caps, cues=cues, fx=fxs, dread=dread, fn=fn, cam=opt.get('cam', 'creep'))); t += secs
         s.total = t; return s
 
 
@@ -114,9 +114,9 @@ def one_frame(st, n, t):
     import cv2, numpy as np
     from scene import H, W, drawn, over
     from stage import caption
-    from sets import K
+    from sets import K, camera
     if n == 0: return st.op.frame(HERE + '/room', t, st.spot)
-    sc = st.scenes[n - 1]; K.t, K.cues = t, sc['cues']; img = np.clip(sc['fn'](), 0, 1)
+    sc = st.scenes[n - 1]; K.t, K.cues, K.secs = t, sc['cues'], sc['secs']; K.hit = min((at for k, at in sc['fx'] if k in ('bighit', 'roar', 'crash', 'shot', 'hit')), default=None); K.cam = camera(sc['cam'], K.secs, t, K.hit); img = np.clip(sc['fn'](), 0, 1)
     for k, at in sc['fx']:
         u = t - at
         if k in ('hit', 'bighit') and 0 <= u < .5:                              # shake, and a red flash for the big one

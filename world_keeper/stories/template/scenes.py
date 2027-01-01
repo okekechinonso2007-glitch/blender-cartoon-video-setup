@@ -7,7 +7,8 @@ import numpy as np
 from character import INK, ellipse, fill, part, rgba, smooth, stroke
 from folk import figure, fur, person, rough, spec
 from scene import drawn, over, pool
-from sets import COLD, H, K, RED, W, WARM, candle, candles, cue, ease, fire, fl, last_eyes, lit, over_snow, paint, pine, planks, shake, shut
+from rich import drifts, fir, grass, night, strands
+from sets import COLD, H, K, RED, W, WARM, shine, candle, candles, cue, ease, fire, fl, last_eyes, lit, over_snow, paint, pine, planks, shake, shut
 
 SPOT = {'country': 'USA', 'state': 'New Hampshire', 'town': 'Manchester', 'year': '1899'}
 
@@ -20,12 +21,12 @@ BOY = spec(style='crop', wear='shirt', hat='cap', width=.95, length=.9, top='#5a
 def face():
     """A close face. look follows time, shut() blinks, fl() makes the lamp flicker."""
     def me(c): c.translate(540, 820 + 4 * math.sin(K.t * 2)); c.scale(3.1, 3.1); person(c, WIDOW, 'scared', look=(ease((K.t - .6) / .2), 0), blink=shut(.5, 1.8))
-    return lit(paint(planks, me), [(160, 1000, 1200, WARM, 1.4 * fl())], (.10, .09, .11))
+    return lit(paint(planks, me, rim='#ffb56b'), [(160, 1000, 1200, WARM, 1.4 * fl())], (.10, .09, .11))
 
 
 def street():
     """A wide shot with whole people: a moon, a street, a small lamp."""
-    def sky(c): c.set_source_rgba(*rgba('#2a3448')); c.paint(); ellipse(c, 770, 380, 120, 120); fill(c, '#c9d2d2')
+    sky = night((770, 330, 110), 120, '#16233f', '#6f8fba', 5, .8) * 1.4          # a finished sky goes first in paint
     def houses(c):
         r = random.Random(3)
         for i in range(6):
@@ -36,7 +37,7 @@ def street():
     def two(c):
         c.save(); c.translate(420 + 40 * K.t, 820); c.scale(.62, .62); figure(c, KEEPER, 'grim', step=K.t * 6); c.restore()
         c.save(); c.translate(690 + 40 * K.t, 965); c.scale(.46, .46); figure(c, BOY, 'scared', step=K.t * 7, look=(-.7, -.3)); c.restore()
-    return lit(paint(sky, houses, ground, two), [(540, 900, 800, WARM, 1.1 * fl()), (770, 380, 900, COLD, .8)], (.16, .18, .25))
+    return lit(paint(sky, houses, ground, two, rim='#b9d2f5'), [(540, 900, 800, WARM, 1.1 * fl()), (770, 380, 900, COLD, .8)], (.16, .18, .25))
 
 
 def knock():
@@ -44,13 +45,13 @@ def knock():
     k = ease((K.t - cue('opens', 1.2)) / .35)
     def black(c): c.rectangle(260, 430, 560, 900); fill(c, '#050507')
     def door_(c): c.rectangle(260, 430, 560 * (1 - .8 * k), 900); c.set_source_rgba(*rgba('#5b3f2c')); c.fill_preserve(); stroke(c, w=12); ellipse(c, 260 + 490 * (1 - .8 * k), 900, 17, 17); c.set_source_rgba(*rgba('#a8874a')); c.fill_preserve(); stroke(c, w=6)
-    return lit(paint(planks, black, door_), [(200, 700, 1000, WARM, 1.2 * fl() * (1 - .6 * k))], (.09, .09, .13))
+    return lit(paint(planks, black, door_, rim='#ffb56b'), [(200, 700, 1000, WARM, 1.2 * fl() * (1 - .6 * k))], (.09, .09, .13))
 
 
 STORY = [
-    (face, 'This is a *face.*', 2.0, 'dread=.5'),
-    (street, 'This is a / *street* at night.', 2.6, 'wind'),
-    (knock, 'Then the door / *opens.*', 2.6, 'hush@opens crash@opens heart hold=.8'),
+    (face, 'This is a *face.*', 2.0, 'dread=.5 cam=creep:540,960,1.25'),
+    (street, 'This is a / *street* at night.', 2.6, 'wind cam=reveal:490,900,2'),
+    (knock, 'Then the door / *opens.*', 2.6, 'hush@opens crash@opens heart hold=.8 cam=snap:540,880,1.3'),
     (lambda: candles(4), '*Four* candles / go out.', 2.8, 'dread=.6'),
-    (last_eyes, 'Search for / *your topic, 1899.*', 3.4, 'breath@.4 hold=.8'),
+    (last_eyes, 'Search for / *your topic, 1899.*', 3.4, 'breath@.4 hold=.8 cam=still'),
 ]

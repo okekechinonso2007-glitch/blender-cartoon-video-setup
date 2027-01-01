@@ -147,7 +147,12 @@ def line_up(ff, path, lines, srt=None):
         i, j = int(x * 100), max(int(y * 100), int(x * 100) + 1); q = np.flatnonzero(on[i:j]); runs = np.split(q, np.flatnonzero(np.diff(q) > 12) + 1) if len(q) else []
         if runs: m = max(runs, key=len); x, y = max(x, (i + m[0]) * .01 - .02), min(y, (i + m[-1]) * .01 + .03)
         snap.append((x, y))
-    t = snap
+    t = snap; k = 0
+    for i in use:                                                               # a tiny first word ("it") that grabbed the tail of the line before: put it next to its own line
+        if k and len(ws[i]) > 1 and t[k][0] - t[k - 1][1] < .1 and t[k + 1][0] - t[k][1] > .3:
+            g = int(t[k][1] * 100) + 1; q = np.flatnonzero(on[g:int(t[k + 1][0] * 100)])
+            if len(q) and q[0] > 20: t[k - 1] = (t[k - 1][0], t[k][1]); t[k] = ((g + q[0]) * .01 - .02, t[k + 1][0])
+        k += len(ws[i])
     out, k = [[] for _ in lines], 0
     for i in use: out[i] = [(w, round(float(s), 3), round(float(e), 3)) for w, (s, e) in zip(ws[i], t[k:k + len(ws[i])])]; k += len(ws[i])
     for i in use:

@@ -49,7 +49,7 @@ The zip's instructions must make Claude stop and ask the owner for, in this orde
 - **Voiceover:** the owner makes it in a separate voice app and uploads it. The zip asks for it after the script is approved.
   `voice.py` lines the known words up with the recording; captions, scene lengths and scares follow the voice.
 - **Sound:** the owner loves the built-in sound effects: always keep them. The zip asks for the owner's background music (or a mood).
-- **Approved:** the Japan bear story draft is the standard for story style, pictures, pace and sound.
+- **Approved:** the sound and pace of the Japan bear draft (`draft.mp4`, older pictures and words).
 
 ## The kit
 `make_zip.py` packs it: tools from `world_keeper/`, instructions from `world_keeper/kit/`, stories `japan_1915` and `template`.
@@ -72,14 +72,14 @@ The zip must carry the same rule: never render a full video before its scene pic
 - **This repository is public.** Do not commit the owner's money-story-kit, reference videos or voice files
   unless they say so.
 
-## New style, waiting for the owner's yes (not in the zip yet)
-The owner likes the visuals and sound effects but says the **storytelling is not gripping enough**, the camera is poor and there is too little detail. Shown as samples:
-`rich.py` (moving camera with depth, round light, fog, fine detail), `style_test.py` (hunter, bear, house) and `whale_test.py` (10-second camera test).
-- **The camera has its own mind:** it starts close, hides something, then slowly reveals it, like a calm, wise cameraman. Example: slippers, then along the trail, then the two people.
-- **Detail everywhere,** as on the old hunter (they love him: keep his face and scar): rooms, moon, shadows, snow, grass. The bear must not be a plain black shape.
-- **Story:** one idea everybody trusts, set up early and broken later; each line makes you need the next.
+## The approved style (in the zip)
+The owner approved this look, camera and way of telling ("I love how detailed it was"). The Japan story is the standard for all three.
+- **The camera has its own mind** (`cam=` in `STORY`, moves in `sets.py`): it starts close, hides something, then slowly reveals it, like a calm, wise cameraman. Long example: `whale_test.py`, packed as `camera_example.py`.
+- **Detail everywhere,** as on the old hunter (they love him: keep his face): rooms, moon, shadows, snow, grass. Helpers are in `rich.py`. A creature is never a plain black shape.
+- **Scars go on the skin above and below the eye and behind the eyeball,** never across it.
+- **Story:** one thing everybody trusts, set up early and broken later; each line makes you need the next.
 - Blood on the floor is fine. Real victims: no wounds or dead faces.
-- **Do not re-render full videos here:** it wastes the owner's credit. Pictures and short clips only, and only change the zip after they say yes.
+- **Do not re-render full videos here:** it wastes the owner's credit. Pictures and short clips only, unless they ask.
 
 ## Still open
 - Video length: about 75 to 90 seconds, as in the Japan draft the owner liked

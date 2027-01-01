@@ -8,9 +8,10 @@ import stage
 from character import INK, ellipse, fill, part, rgba, smooth, stroke
 from folk import fur, rough
 from scene import drawn, over, pool
-from stage import COLD, H, RED, W, WARM, lit, snow
+from stage import COLD, H, RED, W, WARM, snow
+import rich
 
-K = types.SimpleNamespace(t=1.0, cues={})
+K = types.SimpleNamespace(t=1.0, cues={}, secs=3.0, cam=(540, 960, 1.03, 0.0), hit=None)
 
 
 def cue(word, default=1.0): return K.cues.get(word.lower(), default)
@@ -20,28 +21,57 @@ def shake(n=3): return n * math.sin(K.t * 43), n * math.cos(K.t * 37)
 def fl(): return 1 + .07 * math.sin(K.t * 13) * math.sin(K.t * 7.3)                  # flame flicker
 
 
-def paint(*layers):
-    """Back to front. Later layers are nearer, so the slow camera push moves them more."""
-    def push(f, i):
-        def g(c): k = 1 + K.t * .006 * (i + 1); c.translate(540, 860); c.scale(k, k); c.translate(-540, -860); f(c)
-        return g
-    return stage.paint(*[push(f, i) for i, f in enumerate(layers)])
+def glide(x): x = min(1, max(0, x)); return x * x * x * (x * (6 * x - 15) + 10)       # starts and stops like a heavy camera
+
+
+def camera(move, secs, t, hit=None):
+    """Where the cameraman is at time t: (x, y, zoom, roll). move: 'reveal', 'reveal:300,700' or 'reveal:300,700,2.2' (what he cares about, how close)."""
+    name, _, rest = move.partition(':'); q = [float(v) for v in rest.split(',')] if rest else []; fx, fy = q[:2] if len(q) > 1 else (540, 800); u = t / max(.5, secs); x, y, z = 540, 960, 1.05
+    if name == 'reveal': z0 = q[2] if len(q) > 2 else 1.9; k = glide((u - .12) / .78); z = z0 * (1.04 / z0) ** k * (1 + .05 * glide(u / .14) * (1 - k)); x, y = fx + (540 - fx) * k, fy + (960 - fy) * k     # close on something, leans in, then walks back
+    elif name == 'creep': z1 = q[2] if len(q) > 2 else 1.28; k = glide(u / 1.15); z = 1.04 * (z1 / 1.04) ** k; x, y = 540 + (fx - 540) * k, 960 + (fy - 960) * k                                      # slowly nearer
+    elif name in ('pan', 'panleft'): z = q[2] if len(q) > 2 else 1.3; k = glide(u * 1.05); k = 1 - k if name == 'panleft' else k; x, y = 540 + 130 * (2 * k - 1), fy                                     # looks along something
+    elif name in ('up', 'down'): z = q[2] if len(q) > 2 else 1.35; k = glide(u * 1.05); k = 1 - k if name == 'up' else k; y = 720 + 480 * k; x = fx                                                      # lifts or lowers his head
+    elif name == 'snap': z1 = q[2] if len(q) > 2 else 1.4; h = hit if hit is not None else secs * .5; k = 1 - math.exp(-max(0, t - h) * 11); z = 1.12 - .08 * glide(t / max(.3, h)) ; z = z * (z1 / z) ** k; x, y = 540 + (fx - 540) * k, 960 + (fy - 960) * k   # backs off, then lunges at the scare
+    elif name != 'still': raise SystemExit(f'There is no camera move called "{name}". There is: reveal creep pan panleft up down snap still')
+    j = 1 + (5 * math.exp(-(t - hit) * 3) if hit is not None and t >= hit else 0); wob = lambda a, b: math.sin(t * a) + .6 * math.sin(t * b + 1)                                                             # held by hand, never frozen
+    z = max(1.035, z); x += 2.2 * j * wob(1.7, 2.9); y += 2.6 * j * wob(2.1, 1.3); mx, my = 540 - 540 / z - 3, 960 - 960 / z - 3; return min(540 + mx, max(540 - mx, x)), min(960 + my, max(960 - my, y)), z, .0022 * wob(.9, 1.6)
+
+
+def put(c, near=1.0):
+    """Moves the drawing to where the camera sees it. near: 1 = the main thing, .6 = far away (moves less)."""
+    x, y, z, roll = K.cam; k = z ** near; c.translate(540, 960); c.rotate(roll); c.scale(k, k); c.translate(-540 - (x - 540) * near, -960 - (y - 960) * near)
+def at(x, y, near=1.0):
+    cx, cy, z, _ = K.cam; k = z ** near; return 540 + (x - 540 - (cx - 540) * near) * k, 960 + (y - 960 - (cy - 960) * near) * k
+def shine(img, x, y, r, col='#ffb04a', k=.5, near=1.0): X, Y = at(x, y, near); return rich.glow(img, X, Y, r * K.cam[2] ** near, col, k)
+def lit(img, lights, ambient=(.16, .17, .22), dark=.9): z = K.cam[2]; return stage.lit(img, [(*at(x, y), r * z, col, k) for x, y, r, col, k in lights], ambient, dark)
+
+
+def paint(*layers, near=None, rim=None, blur=()):
+    """Back to front. The first may be a finished sky (night(...)). Near layers move more than far ones when the camera moves.
+    near: how near each layer is. rim: colour of a bright edge round things (moonlight '#b9d2f5', fire '#ffb56b'). blur: {layer number: softness}."""
+    img = np.zeros((H, W, 3), np.float32)
+    if isinstance(layers[0], np.ndarray): img = layers[0].copy(); layers = layers[1:]
+    n = len(layers); near = near or [max(.5, 1 - .10 * (n - 1 - i)) for i in range(n)]; z = K.cam[2]
+    for i, f in enumerate(layers):
+        lay = drawn(lambda c: (put(c, near[i]), f(c)))
+        if i in blur: lay = rich.soft(lay[0], blur[i] * z), rich.soft(lay[1], blur[i] * z).reshape(H, W, 1)
+        if rim and (i or n == 1): lay = rich.wrap(lay, (-1, -.7), rim, .6, 6, .38, 60)
+        img = over(img, lay)
+    return img
 
 
 def planks(c, y0=0, y1=H, n=9, base=('#5a4331', '#523c2c', '#624a36'), seed=1):
+    """A board wall: grain, knots, nails and a worn edge on every board."""
     r = random.Random(seed); w = W / n
     for i in range(n):
-        c.rectangle(i * w, y0, w + 1, y1 - y0); c.set_source_rgba(*rgba(r.choice(base))); c.fill_preserve(); stroke(c, w=7)
-        for _ in range(4):
-            x = i * w + r.uniform(18, w - 18); y = r.uniform(y0, y1 - 200); smooth(c, [(x, y), (x + r.uniform(-9, 9), y + 130), (x + r.uniform(-5, 5), y + 280)], False); stroke(c, '#2c1e15', 3, .8)
-        for y in (y0 + 90, y1 - 120): ellipse(c, i * w + w / 2, y, 6, 6); fill(c, INK)
+        x0 = i * w - (40 if i == 0 else 0); c.rectangle(x0, y0 - 40, w + 1 + (40 if i in (0, n - 1) else 0), y1 - y0 + 80); c.set_source_rgba(*rgba(r.choice(base))); c.fill_preserve(); stroke(c, w=7); c.rectangle(i * w + 5, y0, 3.5, y1 - y0); fill(c, '#a07c58', .35)
+        for _ in range(15):
+            x = i * w + r.uniform(14, w - 14); y = r.uniform(y0, y1 - 200); d = r.uniform(90, 330); smooth(c, [(x, y), (x + r.uniform(-8, 8), y + d * .5), (x + r.uniform(-5, 5), y + d)], False); stroke(c, r.choice(('#2c1e15', '#2c1e15', '#7d5f45')), r.uniform(1.2, 3), .7)
+        for _ in range(2): x, y = i * w + r.uniform(30, w - 30), r.uniform(y0 + 100, y1 - 100); [(ellipse(c, x, y, 13 - k * 4, 21 - k * 6), stroke(c, '#241710', 2.4, .8)) for k in range(3)]
+        for y in (y0 + 90, y1 - 120): ellipse(c, i * w + w / 2, y, 6, 6); fill(c, INK); ellipse(c, i * w + w / 2 - 2, y - 2, 2, 2); fill(c, '#b59a78')
 
 
-def pine(c, x, y, h, col='#141c20', snowy=True):
-    for i in range(5):
-        w = h * (.10 + .075 * i); yy = y - h + h * .19 * i; pts = [(x, yy - h * .12), (x + w * .5, yy + h * .10), (x + w, yy + h * .17), (x + w * .3, yy + h * .15), (x - w * .3, yy + h * .15), (x - w, yy + h * .17), (x - w * .5, yy + h * .10)]
-        rough(c, pts); c.set_source_rgba(*rgba(col)); c.fill_preserve(); stroke(c, w=5)
-        if snowy: smooth(c, [(x - w * .8, yy + h * .15), (x - w * .4, yy + h * .07), (x - w * .1, yy + h * .09), (x - w * .35, yy + h * .125)]); fill(c, '#a9b6bd', .8)
+def pine(c, x, y, h, col='#1b2a2e', snowy=True): rich.fir(c, x, y, h, int(x * 7 + h), col)
 
 
 def over_snow(img, n, **k):
@@ -82,14 +112,14 @@ def fire(dying=False):
 
 def candles(n=7):
     """One candle for each person lost. They go out one by one."""
-    hs = [(190, 250, 160, 290, 210, 240, 120, 230, 170)[i % 9] for i in range(n)]; out = [1 - ease((K.t - .35 - 1.7 / n * i) / .12) for i in range(n)]; gap = 945 / n; s_ = min(1.35, gap / 100)
+    hs = [(190, 250, 160, 290, 210, 240, 120, 230, 170)[i % 9] for i in range(n)]; out = [1 - ease((K.t - .35 - max(1.4, .62 * K.secs) / n * i) / .12) for i in range(n)]; gap = 945 / n; s_ = min(1.35, gap / 100)
     def shelf(c): c.rectangle(-100, 1080, 1300, 70); c.set_source_rgba(*rgba('#6a4e38')); c.fill_preserve(); stroke(c, w=9); [candle(c, gap * (i + 1) - gap * .5 + 67, 1080, h * 1.35, o, s_) for i, (h, o) in enumerate(zip(hs, out))]
     return lit(paint(planks, shelf), [(gap * (i + .5) + 67, 1000 - h, 420, WARM, .8 * o * fl()) for i, (h, o) in enumerate(zip(hs, out)) if o > .02] + [(540, 400, 900, COLD, .22)], (.07, .07, .10))
 
 
 def last_eyes(size=1.0):
     """Two eyes in the black. They go... and come back at the very end."""
-    gone = cue('search', 2.3); back = max(K.cues.values(), default=3.4) + 1.1      # they shut at "Search for", and open again after the last word
+    gone = max(1.6, cue('search', 2.3)); back = max(K.cues.values(), default=3.4) + 1.1      # they shut at "Search for", and open again after the last word
     img = np.zeros((H, W, 3), np.float32) + np.array([.018, .02, .03], np.float32); o = (1 - shut(1.0)) * max((1 - ease((K.t - gone) / .1)) * ease(K.t / .5), ease((K.t - back) / .12))
     for q in (-1, 1): img = np.maximum(img, stage.paint(lambda c: (ellipse(c, 540 + q * 120, 700, 32, 25 * o + .1), fill(c, '#f2a53a', o), ellipse(c, 540 + q * 120, 700, 9, 17 * o + .1), fill(c, INK, o)))); img = 1 - (1 - img) * (1 - .6 * o * pool(540 + q * 120, 700, 190) * np.array([1, .5, .15], np.float32))
     return img

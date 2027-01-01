@@ -31,12 +31,12 @@ def rough(c, pts):
     c.close_path()
 
 
-def hair_lines(c, pts, col='#4a3d38', n=16, seed=2):
+def hair_lines(c, pts, col='#4a3d38', n=44, seed=2):
     """Fine strands inside a hair shape."""
     c.save(); smooth(c, pts); c.clip(); r = random.Random(seed); xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
     for i in range(n):
         x = min(xs) + (max(xs) - min(xs)) * (i + .5) / n; m = (min(xs) + max(xs)) / 2
-        smooth(c, [(m + (x - m) * .35, min(ys) - 4), (m + (x - m) * .85, (min(ys) + max(ys)) / 2 - 20), (x + r.uniform(-4, 4), max(ys) + 6)], False); stroke(c, col, 2.4, .8)
+        smooth(c, [(m + (x - m) * .35, min(ys) - 4), (m + (x - m) * .85, (min(ys) + max(ys)) / 2 - 20), (x + r.uniform(-4, 4), max(ys) + 6)], False); stroke(c, col if i % 3 else '#6b5a52', r.uniform(1, 2.6), .8)
     c.restore()
 
 
@@ -91,10 +91,15 @@ def person(c, s, mood='scared', look=(0, 0), talk=0.0, blink=0.0):
         if s['old']:
             for i in range(5): c.move_to(q * (88 - i * 7) * w, 40 + i * 9); c.line_to(q * (66 - i * 6) * w, 50 + i * 11); stroke(c, INK, 2.5, .6)
     c.restore()
+    r = random.Random(11)                                                       # skin: pores and fine lines
+    for _ in range(26): x, y = r.uniform(-70, 70) * w, r.uniform(30, 82) * l; ellipse(c, x, y, r.uniform(.8, 1.7), r.uniform(.8, 1.5)); fill(c, s['dark'], .6)
     lid = {'scared': 1.12, 'terror': 1.3, 'grim': .62, 'sad': .8, 'calm': .9}[mood]; pup = {'scared': .8, 'terror': .42, 'grim': .8, 'sad': 1, 'calm': 1}[mood]
     for q in (-1, 1):
         ex, ey, rx, ry = q * 41 * w, 0, 29, 29 * lid * (1 - blink)
         smooth(c, [(ex - 41, -6), (ex, -42 - 6 * lid), (ex + 41, -6), (ex + 30, 38), (ex, 48), (ex - 30, 38)]); fill(c, '#2b1b18', .66)
+        if s['scar'] and q > 0:                                                  # on the skin above and below; the eye itself covers it
+            smooth(c, [(ex + 9, -66), (ex + 15, -20), (ex + 14, 20), (ex + 5, 70)], False); stroke(c, '#5a2f26', 11, .8); smooth(c, [(ex + 9, -66), (ex + 15, -20), (ex + 14, 20), (ex + 5, 70)], False); stroke(c, '#c08a72', 7)
+            smooth(c, [(ex + 7, -64), (ex + 13, -20), (ex + 12, 20), (ex + 3, 68)], False); stroke(c, '#e0a98e', 2, .8); [(c.move_to(ex + 2, y), c.line_to(ex + 23, y - 5), stroke(c, INK, 3)) for y in (-54, 46, 58)]
         if ry > 3:
             c.save(); ellipse(c, ex, ey, rx, ry); c.clip(); c.set_source_rgba(*rgba(EYE)); c.paint(); ellipse(c, ex, ey - ry * .95, rx + 8, ry * .6); fill(c, '#8d7a55', .55)
             px, py = ex + look[0] * 12, ey + look[1] * 11
@@ -111,7 +116,6 @@ def person(c, s, mood='scared', look=(0, 0), talk=0.0, blink=0.0):
     if s['old']:
         for y in (-74, -86): smooth(c, [(-40, y + 4), (0, y), (40, y + 4)], False); stroke(c, INK, 3, .7)
         for q in (-1, 1): smooth(c, [(q * 24, 60 * l), (q * 38, 80 * l), (q * 34, 100 * l)], False); stroke(c, INK, 3.5, .8)
-    if s['scar']: smooth(c, [(50, -62), (58, 8), (46, 66)], False); stroke(c, '#c08a72', 7); [(c.move_to(44, y), c.line_to(64, y - 5), stroke(c, INK, 3)) for y in (-46, -24, 36, 52)]
     y = 88 * l
     if mood in ('scared', 'terror') or talk > .1:
         h = {'terror': 44, 'scared': 17}.get(mood, 24 * talk); ww = 25 if mood == 'terror' else 21; y -= h * .3
@@ -172,9 +176,9 @@ def bear(c, open_=1.0, glow='#e8a33a', col='#3a2920', light='#6e4a30'):
     hd = fur([(0, -232), (-110, -214), (-196, -120), (-226, 10), (-196, 120), (-120, 190), (0, 214), (120, 190), (196, 120), (226, 10), (196, -120), (110, -214)], 20, 1, 9)
     rough(c, hd); c.set_source_rgba(*rgba(col)); c.fill_preserve(); stroke(c, w=8)
     c.save(); rough(c, hd); c.clip()
-    for _ in range(330):
+    for _ in range(1000):
         a, d = r.uniform(0, 6.28), r.uniform(.28, 1.05); x, y = math.cos(a) * 225 * d, -8 + math.sin(a) * 220 * d; n = r.uniform(18, 38)
-        c.move_to(x, y); c.line_to(x + math.cos(a) * n * .7, y + math.sin(a) * n * .7 + 8); stroke(c, light if x < -20 and r.random() < .7 else '#170f0c', r.uniform(2.5, 5), .75)
+        c.move_to(x, y); c.line_to(x + math.cos(a) * n * .7, y + math.sin(a) * n * .7 + 8); stroke(c, r.choice((light, '#8f6a48', '#57402f')) if x < 40 and r.random() < .7 else r.choice(('#170f0c', '#2c1d15', '#4a3424')), r.uniform(1.6, 4), .8)
     c.restore()
     for q in (-1, 1):
         smooth(c, [(q * 40, -62), (q * 88, -92), (q * 136, -60), (q * 120, -18), (q * 62, -14)]); fill(c, '#0c0808')
@@ -199,8 +203,8 @@ def paw(c, s=1.0, col='#3a2920'):
     """A bear's paw seen from the front, claws down."""
     c.save(); c.scale(s, s); r = random.Random(3)
     rough(c, fur([(-96, -420), (-104, -120), (-132, 0), (-112, 92), (0, 116), (112, 92), (132, 0), (104, -120), (96, -420)], 15, 2, 9)); c.set_source_rgba(*rgba(col)); c.fill_preserve(); stroke(c, w=8)
-    for _ in range(120):
-        x, y = r.uniform(-95, 95), r.uniform(-400, 60); c.move_to(x, y); c.line_to(x + r.uniform(-5, 5), y + r.uniform(20, 42)); stroke(c, '#7a5334' if x < -10 else '#170f0c', r.uniform(3, 5), .75)
+    for _ in range(420):
+        x, y = r.uniform(-95, 95), r.uniform(-400, 60); c.move_to(x, y); c.line_to(x + r.uniform(-5, 5), y + r.uniform(20, 42)); stroke(c, r.choice(('#7a5334', '#94704c', '#57402f')) if x < 10 else r.choice(('#170f0c', '#3a281c')), r.uniform(1.8, 4), .8)
     for i in range(5):
         x = -96 + i * 48; y = 92 + 14 * (1 - abs(i - 2) / 2)
         ellipse(c, x, y - 14, 31, 34); c.set_source_rgba(*rgba('#4a3426')); c.fill_preserve(); stroke(c, w=6)

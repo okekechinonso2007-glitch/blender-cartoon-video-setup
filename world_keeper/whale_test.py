@@ -1,4 +1,4 @@
-"""Camera test: two people on a rock in a storm... python3 whale_test.py OUT.mp4   or   python3 whale_test.py OUT.png 0.5 3 5"""
+"""Example of a long camera move: two people on a rock in a storm. python3 tools/camera_example.py OUT.mp4   or   OUT.png 0.3 3 5 (single moments)"""
 import math, os, random, subprocess, sys
 import cv2, numpy as np
 from character import INK, ellipse, fill, part, rgba, smooth, stroke

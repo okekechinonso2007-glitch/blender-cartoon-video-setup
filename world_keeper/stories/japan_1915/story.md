@@ -1,22 +1,11 @@
 # The bear of Tomamae: Hokkaido, Japan, 1915 (Sankebetsu brown bear incident)
 
-Status: moving draft for the owner to judge. No voice yet. The exact lines and timings are in `STORY` in `scenes.py`.
+Status: drawn in the style the owner approved. The exact lines are in `STORY` in `scenes.py`, and the words to speak in `VOICE_SCRIPT.txt`.
 
-## Script (after the 6-second opening)
-You are seven. Your village is about fifteen houses. Then... forest.
-In November, something comes out. It steals the corn before dawn. It leaves tracks. You put your foot beside one.
-December ninth. Most of the men are away, cutting logs. And it walks into a house.
-A woman and a little boy do not survive.
-The next night, neighbors sit with the dead. Everyone knows bears fear fire. This one doesn't.
-The lamp goes out. People climb into the roof.
-You are hiding in another house. Ten of you. Mostly children.
-Minutes later, the window breaks. The fire is scattered. Then... dark.
-You don't move. You hear breathing. It isn't yours.
-In two days, seven people are gone.
-Then an old hunter comes. He is fifty-seven. December fourteenth. He gets close. (shot)
-The bear is dead. But one by one, the families leave.
-One village boy grew up to hunt bears. He counted one hundred and two. Then he stopped, and raised a stone for the dead.
-This really happened. Search for Sankebetsu, 1915.
+## How the story works
+Everybody trusts one rule, bears fear fire. The rule explains away the stolen corn and the track, fails at the wake, and is trusted once more until the window breaks.
+- "One rule" is our way of saying that people trusted fire to keep bears away. "Nobody runs", the foot in the track and "you watch the fire" belong to the invented "you".
+- CHECK: who the boy was. He was reportedly not the woman's own son, so never call them mother and son. Where each was found also differs from the picture, which shows them laid side by side afterwards, at the wake.
 
 ## Characters
 "You" (an invented child), the mother, the neighbors, the old hunter and the bear. No face is a portrait of a real person.

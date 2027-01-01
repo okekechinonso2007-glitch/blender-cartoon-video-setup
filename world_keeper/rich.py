@@ -2,7 +2,7 @@
 
 Cam(x, y, zoom): where the cameraman looks and how close he is. Layers far away change less than near ones, as in real life.
 """
-import math, random
+import functools, math, random
 import cv2, numpy as np
 from character import INK, ellipse, fill, part, rgba, smooth, stroke
 from folk import fur, rough
@@ -34,7 +34,7 @@ class Cam:
 def wrap(lay, light=(-1, -.6), rim='#a9c6f2', k=.9, size=7, shadow=.55, deep=46):
     """Makes flat drawing look round: a bright edge towards the light and a soft shadow on the far side."""
     col, a = lay; n = math.hypot(*light); lx, ly = light[0] / n, light[1] / n; m = a[..., 0]
-    def slid(d): return cv2.warpAffine(m, np.float32([[1, 0, d * lx], [0, 1, d * ly]]), (W, H), flags=cv2.INTER_LINEAR)
+    def slid(d): return cv2.warpAffine(m, np.float32([[1, 0, d * lx], [0, 1, d * ly]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     edge = np.clip(m - soft(slid(-size), 1.6), 0, 1); dark = soft(np.clip(m - slid(deep), 0, 1), deep * .5) * m
     return col * (1 - shadow * np.clip(dark * 1.5, 0, 1))[..., None] + (edge * k)[..., None] * rgb(rim) * a, a
 
@@ -98,6 +98,7 @@ def bokeh(c, n, t=0, seed=3):
     for _ in range(n): x = (r.uniform(-60, W + 60) - t * 300) % (W + 120) - 60; y = (r.uniform(-60, H + 60) + t * 520) % (H + 120) - 60; s = r.uniform(12, 30); ellipse(c, x, y, s, s * 1.15); fill(c, '#dfe8f0', r.uniform(.14, .38))
 
 
+@functools.lru_cache(6)
 def night(moon=(300, 420, 120), stars=130, top='#0a1230', low='#4b6a96', seed=2, clouds=.5, drift=0.0):
     """Sky with stars, a cratered moon with a halo, and torn clouds."""
     k = up(GY / H)[..., None]; img = rgb(top) * (1 - k ** .8) + rgb(low) * k ** .8; x, y, R = moon
@@ -111,3 +112,48 @@ def night(moon=(300, 420, 120), stars=130, top='#0a1230', low='#4b6a96', seed=2,
     img = glow(img, x, y, R * 6, '#8fb2e0', .62); img = over(img, drawn(f)); img = glow(img, x, y, R * 2.0, '#cfe0f5', .35)
     n = np.random.default_rng(seed); q = sum(cv2.resize(n.random((6 * 2 ** i, 3 * 2 ** i)).astype(np.float32), (W // 4 + 300, H // 4), interpolation=cv2.INTER_CUBIC) / 2 ** i for i in range(4)) / 1.9; q = np.roll(np.hstack([q, q[:, ::-1]]), int(drift), 1)[:, :W // 4]   # mirrored, so no seam shows when it drifts
     q = np.clip((q - .5) * 4, 0, 1) * clouds * np.clip(1.35 - GY / H * 1.2, 0, 1); near = np.clip(1 - np.hypot(GX - x, GY - y) / (R * 6), 0, 1)[..., None]; q = up(q)[..., None]; return img * (1 - q) + up(rgb('#1a2542') * (1 - near) + rgb('#7d97bd') * near) * q
+
+
+def moonsnow(c, y=1000, seed=4, x0=-900, x1=2000, base='#8ea3bd'):
+    r = random.Random(seed); pts = [(x0 + i * (x1 - x0) / 9, y + r.uniform(-34, 34)) for i in range(10)]; smooth(c, pts, False); c.line_to(x1, 3200); c.line_to(x0, 3200); c.close_path(); c.set_source_rgba(*rgba(base)); c.fill()
+    for i in range(46):                                                         # drifts and little shadows in the snow
+        x, yy = r.uniform(x0, x1), y + 60 + r.random() ** 1.3 * 900; w = 60 + (yy - y) * .5 * r.uniform(.5, 1.3); smooth(c, [(x - w, yy), (x, yy - w * .10), (x + w, yy + 4), (x, yy + w * .06)]); fill(c, r.choice(('#6d84a4', '#a9bcd2', '#7b92b0')), .45)
+    for i in range(150): x, yy = r.uniform(x0, x1), y + 40 + r.random() * 1000; ellipse(c, x, yy, 2.4, 2); fill(c, '#f2f7fc', .8)
+
+
+def side_bear(c, dead=0.0, col=('#8a6444', '#6a4a31', '#4a3222', '#2c1d14', '#170f0b')):
+    """A huge brown bear from the side, facing left, feet at y = 0, about 1250 long."""
+    def coat(pts, n, seed, flow, far=0, size=(24, 54)):
+        o = fur(pts, 15, seed, 9); rough(c, o); c.set_source_rgba(*rgba('#1b120d' if far else '#3a281c')); c.fill_preserve(); stroke(c, w=7)
+        top = min(p[1] for p in pts); bot = max(p[1] for p in pts)
+        def pick(x, y, r): u = (y - top) / (bot - top) + r.uniform(-.25, .25) + far * .5; return col[min(4, max(0, int(u * 4.4)))]
+        strands(c, o, n, flow, pick, seed, size, (1.8, 4))
+    down = lambda x, y: math.pi / 2 - .35; back = lambda x, y: .35 + (y + 620) / 620 * 1.0
+    def leg(x, w, top, seed, far=0, k=0):
+        coat([(x - w, top), (x - w * .78 + k, -190), (x - w * .7 + k * 1.3, -60), (x - w * .95 + k * 1.3, -6), (x + w * .6 + k * 1.3, 0), (x + w * .62 + k, -170), (x + w * .95, top)], 420, seed, down, far)
+        for i in range(4): cx = x - w * .95 + k * 1.3 + i * w * .36; smooth(c, [(cx, -26), (cx - 20, -4), (cx - 30, 18), (cx - 6, 8), (cx + 14, -10)]); c.set_source_rgba(*rgba('#c9b88e')); c.fill_preserve(); stroke(c, w=3)
+    leg(-170, 84, -330, 11, 1, 40); leg(300, 92, -330, 12, 1, -50)
+    coat([(470, -470), (540, -350), (510, -210), (330, -150), (60, -128), (-200, -140), (-370, -230), (-400, -420), (-300, -580), (-170, -652), (-20, -610), (160, -560), (340, -560)], 2600, 3, back)
+    leg(-290, 122, -400, 13, 0, -60); leg(390, 142, -420, 14, 0, 34)
+    c.save(); c.translate(-430, -430); c.rotate(-.10)                            # the head, low, turned a little to us
+    for x, y in ((48, -150), (-66, -158)): ear = fur([(x - 36, y + 46), (x - 40, y - 10), (x, y - 42), (x + 42, y - 6), (x + 36, y + 50)], 8, 5, 6); rough(c, ear); c.set_source_rgba(*rgba('#4a3222')); c.fill_preserve(); stroke(c, w=6); ellipse(c, x, y + 10, 17, 22); fill(c, '#1a100c')
+    head = [(150, -120), (40, -160), (-80, -140), (-140, -70), (-200, -8), (-262, 36), (-268, 82), (-200, 118), (-90, 138), (20, 150), (150, 130), (190, 10)]
+    coat(head, 1100, 7, lambda x, y: .2 + y * .004, 0, (18, 38)); o = [(-120, -46), (-196, -4), (-262, 34), (-270, 80), (-200, 112), (-96, 112), (-70, 30)]
+    strands(c, fur(o, 6, 3, 6), 330, lambda x, y: .15, lambda x, y, r: r.choice(('#b08a62', '#8a6444', '#5e432e')), 9, (12, 26), (1.6, 3))
+    smooth(c, [(-278, 28), (-248, 8), (-214, 18), (-216, 50), (-250, 66), (-280, 54)]); c.set_source_rgba(*rgba('#120c0c')); c.fill_preserve(); stroke(c, w=4); ellipse(c, -254, 24, 12, 5); fill(c, '#a9b9cc', .8)
+    smooth(c, [(-246, 84), (-170, 92), (-110, 74), (-74, 84), (-112, 132), (-190, 136), (-240, 116)]); c.set_source_rgba(*rgba('#35100f')); c.fill_preserve(); stroke(c, w=5); smooth(c, [(-212, 128), (-160, 108), (-106, 112), (-130, 130)]); fill(c, '#8c3a36')
+    for x, y, h in ((-234, 86, 32), (-200, 90, 14), (-180, 90, 14), (-148, 86, 26), (-122, 80, 13), (-226, 122, -22), (-150, 132, -20)): smooth(c, [(x - 8, y), (x + 8, y), (x + 1, y + h)]); c.set_source_rgba(*rgba('#e6d9ae')); c.fill_preserve(); stroke(c, w=2.5)
+    for ex, ey, s in ((-96, -36, 1), (-172, -40, .7)):
+        if dead > .5: smooth(c, [(ex - 26 * s, ey), (ex, ey + 9 * s), (ex + 26 * s, ey)], False); stroke(c, '#0d0808', 8 * s); continue
+        ellipse(c, ex, ey, 30 * s, 24 * s); fill(c, '#0d0808'); ellipse(c, ex - 3, ey, 15 * s, 14 * s); fill(c, '#ffb63e'); ellipse(c, ex - 5, ey, 5 * s, 9 * s); fill(c, INK); smooth(c, [(ex - 32 * s, ey - 12), (ex, ey - 26 * s), (ex + 34 * s, ey - 24 * s)], False); stroke(c, '#150d09', 11 * s)
+    for i in range(3): smooth(c, [(-40 + i * 26, -96), (-26 + i * 26, -40), (-34 + i * 26, 16)], False); stroke(c, '#c08c74', 5)   # old scars
+    c.restore()
+    r = random.Random(2); top = [(-300, -586), (-170, -656), (-20, -616), (160, -566), (340, -566), (450, -490)]
+    for _ in range(230): u = r.random() * 5; a, b = top[int(u)], top[int(u) + 1]; u %= 1; ellipse(c, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + abs(r.gauss(0, 13)), r.uniform(4, 13), r.uniform(3, 7)); fill(c, r.choice(('#dbe6f1', '#b9cade')), .85)
+
+
+def drifts(c, y0, y1, seed=3, x0=-200, x1=1280, cols=('#6d84a4', '#dbe4ec', '#7b92b0')):
+    """Ripples, hollows and sparkle on snow, to put over a plain snow shape."""
+    r = random.Random(seed)
+    for _ in range(44): u = r.random() ** 1.3; x, y = r.uniform(x0, x1), y0 + u * (y1 - y0); w = 46 + 150 * u * r.uniform(.5, 1.2); smooth(c, [(x - w, y), (x, y - w * .10), (x + w, y + 4), (x, y + w * .06)]); fill(c, r.choice(cols), .36)
+    for _ in range(120): ellipse(c, r.uniform(x0, x1), r.uniform(y0, y1), 2.2, 1.8); fill(c, '#ffffff', .8)
