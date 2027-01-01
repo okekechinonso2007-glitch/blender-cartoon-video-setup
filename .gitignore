@@ -11,3 +11,6 @@ __pycache__/
 # Secrets
 .env
 .env.*
+# Made by the basement scripts
+*.exr
+/world_keeper/textures/

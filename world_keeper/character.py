@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 INK = '#0d0a0c'
 SKIN, SKIN_DARK, SKIN_LIT = '#7a4a2e', '#4e2c1e', '#a86a3c'
 HAIR, HAIR_LIT = '#171216', '#4a3530'
-HOODIE, HOODIE_DARK, HOODIE_LIT = '#2b2a31', '#1a191f', '#4b4340'
+HOODIE, HOODIE_DARK, HOODIE_LIT = '#262326', '#161417', '#4f423a'
 TROUSERS, TROUSERS_DARK = '#232228', '#151419'
 EYE, IRIS, TEETH, MOUTH = '#efe3bd', '#5b3517', '#e6d7a4', '#2a0d10'
 WHITE, GLASSES = '#e9e2d0', '#15110f'
@@ -228,6 +228,31 @@ def boy(c, mood='calm', full=True, **k):
         globe(c, 0, 246, 38)
     neck_and_hood(c)
     head(c, mood, **k)
+
+
+def boy_at_wheel(c, mood='creepy', reach=1.0, **k):
+    """The boy from the waist up, arms forward. Draw the wheel first, then call hands() on top of it."""
+    part(c, [(-44, 120), (-106, 150), (-118, 230), (-112, 430), (112, 430), (118, 230), (106, 150), (44, 120)],
+         HOODIE, HOODIE_DARK, HOODIE_LIT, 22)
+    globe(c, 0, 236, 40)
+    for m in (lambda p: p, mirror):
+        part(c, m([(-96, 150), (-134, 190), (-182, 290), (-206, 372), (-186, 410), (-150, 402), (-136, 340), (-98, 262)]),
+             HOODIE, HOODIE_DARK, HOODIE_LIT, 12)
+        smooth(c, m([(-176, 330), (-156, 342), (-142, 336)]), False); stroke(c, w=3.5)
+    neck_and_hood(c)
+    head(c, mood, **k)
+
+
+def hands(c, x, y, s=1.0):
+    """Two small hands gripping the wheel's rim, x to each side of the middle."""
+    for side in (-1, 1):
+        c.save(); c.translate(side * x, y); c.scale(-side * s, s); c.rotate(.55)
+        part(c, [(-40, -30), (4, -40), (34, -22), (38, 12), (8, 28), (-34, 18)], SKIN, SKIN_DARK, SKIN_LIT, 8, 5)
+        for i in range(4):
+            fy = -30 + i * 16
+            part(c, [(14, fy - 8), (44, fy - 6), (62, fy + 3), (56, fy + 12), (30, fy + 10), (12, fy + 8)],
+                 SKIN, SKIN_DARK, SKIN_LIT, 4, 4.5)
+        c.restore()
 
 
 def backdrop(c, x, y, w, h):

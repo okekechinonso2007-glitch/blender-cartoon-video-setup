@@ -8,7 +8,18 @@ The main project: a dark cartoon horror series. `CLAUDE.md` holds the plan and t
 
 - `world_keeper/character_sheet.png`: the boy, full body and four moods
 - `world_keeper/character.py`: the code that draws him. Needs `pip install cairocffi`, then run `python3 world_keeper/character.py`
-- `world_keeper/globe_logo.json`: the globe on his hoodie (Natural Earth map data, public domain)
+- `world_keeper/opening_scene.png`: the boy, the wheel and the basement together
+- `world_keeper/props.py`: the wheel, flags and map. `basement.py`: the 3D room. `scene.py`: joins them in one cartoon look
+- `world_keeper/countries.json`, `world_keeper/globe_logo.json`: the map shapes (Natural Earth map data, public domain)
+
+To make the opening picture again (needs Blender in `blender/`, the Permanent Marker font, and `pip install cairocffi numpy opencv-python-headless OpenEXR`):
+
+```sh
+cd world_keeper
+python3 make_textures.py
+../blender/blender -b --factory-startup -P basement.py -- room.exr 1620 2880 12
+python3 scene.py room.exr opening_scene.png
+```
 
 ## Ball test
 

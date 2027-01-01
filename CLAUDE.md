@@ -7,7 +7,28 @@ The owner is a beginner working from a phone. Use plain words, explain any techn
 keep messages short, and say what you changed and why. Fix small mistakes without asking.
 In dictated messages "ward" usually means "world", "zip code" means "zip file" and "cloud code" means "Claude Code".
 
+## What we are making here
+A **zip kit** called `world-keeper-kit.zip`. This repository is the workshop; it does not make the finished videos.
+Later the owner uploads the zip to a new Claude chat, and the instructions inside make that Claude produce each video.
+So the zip must work on its own, for a beginner on a phone, and must not need Blender: everything Blender makes
+(the basement) is rendered here and packed in as pictures.
+
+The zip's instructions must make Claude stop and ask the owner for, in this order:
+1. which country or topic (or offer researched ideas)
+2. OK on the script
+3. the **voiceover** file
+4. the **background music** and any **sound effects** of their own (fall back to the built-in ones if they say skip)
+5. OK on the scene pictures
+6. OK on the finished video
+
 ## Decided
+- **Shape:** tall, 1080x1920. Keep faces and captions clear of the app buttons (right edge and bottom fifth).
+- **The boy is only the hook.** He opens each video so people know the channel: he spins the wheel, it lands on
+  the country, the story starts, and he is gone. The story has its own new characters.
+- **Opening picture:** `world_keeper/opening_scene.png`. The pointer above the wheel picks the country.
+- **Story shape:** told to the viewer as "you", in short present-tense lines. New picture every 2 to 3 seconds,
+  many close-ups (eyes, hands, feet), one warm light in a dark scene, slow camera moves. Near the end, say what
+  really happened, then give the viewer something to search for. This is a structure only: see "Original only".
 - **Look:** hand-drawn cartoon. Thick ink outlines, muted colours, tired uneasy faces, warm lamp light
   and deep shadow. Dark and scary, never bright or cosy.
 - **The boy:** normal head, messy black hair, round glasses, uneven teeth, black hoodie with a white
@@ -22,21 +43,17 @@ In dictated messages "ward" usually means "world", "zip code" means "zip file" a
   - 4-7s: it spins and clicks
   - 7-10s: it slows, a country is picked, its colours light his face
 - **Captions:** large, 1 to 4 words at a time, in time with the voice.
-- **Voiceover:** the owner makes it in a separate voice app and uploads it. Ask for it after the script is approved.
+- **Voiceover:** the owner makes it in a separate voice app and uploads it. The zip asks for it after the script is approved.
 
 ## Order of work (stop for the owner's OK after each step)
 1. Character picture
-2. Basement picture
-3. Wheel picture
-4. 10-second test
-5. Story ideas, then a fact-checked script with sources
-6. Voiceover from the owner
-7. One preview picture per scene
-8. Scenes animated one at a time
-9. Full video with sound and captions
+2. Basement and wheel picture
+3. 10-second test of the opening
+4. Story style: new characters and places in the same look, as pictures
+5. The zip: instructions, tools, sounds, then a full trial run of it
 
 Before showing anything, look at the picture or frames yourself and fix what is wrong.
-Never render a full video before its scene pictures are approved.
+The zip must carry the same rule: never render a full video before its scene pictures are approved.
 
 ## Rules
 - **Original only.** Reference videos are for mood and pace. Never copy their characters, scenes, script or wording.
@@ -46,6 +63,5 @@ Never render a full video before its scene pictures are approved.
   unless they say so.
 
 ## Still open
-- Video shape (vertical or wide) and length
-- Whether the boy narrates on screen all through, or only opens each video
+- Video length (reference videos run about 1.5 to 2 minutes or more)
 - The boy's name
