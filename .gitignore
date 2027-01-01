@@ -1,0 +1,13 @@
+# Blender itself (download it from blender.org)
+/blender/
+# Made by the scripts
+frames/
+checks/
+*.blend
+*.blend1
+*.wav
+*.log
+__pycache__/
+# Secrets
+.env
+.env.*
