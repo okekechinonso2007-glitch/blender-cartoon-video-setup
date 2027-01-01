@@ -6,6 +6,7 @@
 
 A 5-second, 1280x720 clip: a red rubber ball drops onto a wooden floor and bounces three times.
 
+- `ball_test/ball_test.mp4`: the finished video
 - `ball_test/ball_motion.py`: how the ball moves
 - `ball_test/make_ball.py`: builds and renders the scene
 - `ball_test/make_sound.py`: makes the thud sounds
