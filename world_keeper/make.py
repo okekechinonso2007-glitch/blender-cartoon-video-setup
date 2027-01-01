@@ -249,12 +249,12 @@ def review(st, video):
         src = samples(ffmpeg(), os.path.join(st.folder, st.timing['file']), 8000) / 32768.0; off, weak, gap = [], [], []
         for at, a, b in st.pieces:                                              # find each piece of the voice again inside the finished video
             x = src[int(a * 8000):int(b * 8000)]; i = max(0, int((at - 1.5) * 8000)); z = y[i:int((at + 1.5 + b - a) * 8000)]; m = len(x) + len(z); c = np.fft.irfft(np.fft.rfft(z, m) * np.conj(np.fft.rfft(x, m)), m)[:max(1, len(z) - len(x) + 1)]; k = int(c.argmax())
-            w = z[k:k + len(x)]; x = x[:len(w)]; g = (w @ x) / (x @ x + 1e-9); rest = w - g * x
-            hear = lambda q: np.fft.irfft(np.fft.rfft(q) * ((np.fft.rfftfreq(len(q), 1 / 8000) > 250)), len(q)); x_, rest = hear(g * x), hear(rest)   # the range that makes words clear
+            w = z[k:k + len(x)]; x = x[:len(w)]; X = np.stack([np.roll(x, j) for j in range(-6, 7)], 1); said = X @ np.linalg.lstsq(X, w, rcond=None)[0]; rest = w - said   # the voice as it sits in the mix, and all the rest
+            hear = lambda q: np.fft.irfft(np.fft.rfft(q) * ((np.fft.rfftfreq(len(q), 1 / 8000) > 250)), len(q)); x_, rest = hear(said), hear(rest)   # the range that makes words clear
             e = np.convolve(x_ ** 2, np.ones(400) / 400, 'same'); on = e > e.max() * .03; on = on[:len(rest)]; voice_, rest = rms(x_[:len(on)][on]), rms(rest[on])   # only while words are spoken
             if abs((i + k) / 8000 - at) > .08: off.append(f'{at:.1f} s')
             gap.append(voice_ - rest)
-            if voice_ - rest < 6: weak.append(f'{at:.1f} s ({voice_ - rest:+.0f} dB)')
+            if voice_ - rest < 9: weak.append(f'{at:.1f} s ({voice_ - rest:+.0f} dB)')
         check(not off, 'the voice is exactly where the captions are', f'voice and captions are apart at {lst(off)}'); check(not weak, f'the voice is at least {min(gap):.0f} dB louder than music and effects', f'the voice may be hard to hear at {lst(weak)}')
         bad += ['from the voice step: ' + w for w in st.timing['warnings']]
     else: bad.append('there is no voice in this video')
