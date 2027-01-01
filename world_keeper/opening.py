@@ -34,6 +34,12 @@ def go(t, a, b): return ease((t - a) / (b - a))
 def mix(a, b, f): return a + (b - a) * f
 
 
+def set_times(stop=2.15, end=6.0):
+    """Fits the opening to the voice: when the wheel stops, and when the opening ends."""
+    global LENGTH
+    REAL[:] = [0, .30, stop, stop + .90, stop + 1.90, end]; LENGTH = end
+
+
 def act(t): return float(np.interp(t, REAL, ACT))
 def real(t): return float(np.interp(t, ACT, REAL))
 
@@ -68,6 +74,8 @@ _mem = {}
 
 
 def plates(folder):
+    if folder not in _mem and glob.glob(os.path.join(folder, '*.jpg')):           # the kit's small copies
+        _mem[folder] = [(float(os.path.basename(f)[:-4]), cv2.imread(f)[..., ::-1].copy(), cv2.imread(f[:-4] + '.png', -1).astype(np.float32) / 1000) for f in sorted(glob.glob(os.path.join(folder, '*.jpg')))]
     if folder not in _mem:
         fs = sorted(glob.glob(os.path.join(folder, 'p_*.npz')))
         _mem[folder] = [(float(d['back']), d['img'], d['z']) for d in map(np.load, fs)]
@@ -239,13 +247,14 @@ def _basement(folder, t, spot):
 
 
 # ---- practice sound, made from scratch. The owner's own music and sounds replace this later. ----
-def sound(path, spot):
+def sound(spot, bed=True):
+    """The opening's sound effects. bed=True adds the low hum under them."""
     sr = 44100; n = int(LENGTH * sr); tt = np.arange(n) / sr; r = np.random.default_rng(2); out = np.zeros(n)
     target = spot['wheel'].index(spot['country'].upper())
     def put(t, s, v): i = int(real(t) * sr); s = s[:max(0, n - i)]; out[i:i + len(s)] += s * v
     def hit(f, dec, dur): x = np.arange(int(dur * sr)) / sr; return np.sin(2 * np.pi * f * x) * np.exp(-x * dec)
     low = lambda x, k: np.convolve(x, np.ones(k) / k, 'same')
-    out += .05 * np.sin(2 * np.pi * 46 * tt) * (1 + .4 * np.sin(2 * np.pi * .21 * tt)) + .035 * np.sin(2 * np.pi * 69.3 * tt + np.sin(tt * 1.3)) + .10 * low(r.normal(0, 1, n), 220)
+    if bed: out += .05 * np.sin(2 * np.pi * 46 * tt) * (1 + .4 * np.sin(2 * np.pi * .21 * tt)) + .035 * np.sin(2 * np.pi * 69.3 * tt + np.sin(tt * 1.3)) + .10 * low(r.normal(0, 1, n), 220)
     out += .018 * np.sin(2 * np.pi * (277 + 1.5 * np.sin(tt * 4)) * tt) * np.clip((tt - .8) / 1.2, 0, 1) * (tt < REAL[2])        # thin rising worry
     grid = np.arange(SPIN - .5, LENGTH, 1 / 2000); pos = np.floor(np.array([turn(x, target) for x in grid]) / STEP + .5)
     clicks = [grid[i + 1] for i in np.nonzero(np.diff(pos) > 0)[0]]
@@ -260,7 +269,7 @@ def sound(path, spot):
     x = np.arange(int(1.4 * sr)) / sr; put(PIN, np.sin(2 * np.pi * (44 * x + 6 * (1 - np.exp(-x * 14)))) * np.exp(-x * 3.2), .6); put(PIN, hit(1250, 60, .1) + hit(520, 45, .1), .5)
     for f, v in ((207.6, .09), (220, .08), (233, .07), (466, .03)): put(PIN, hit(f, 1.6, 1.4), v)
     out *= np.clip(tt / .05, 0, 1) * np.clip((LENGTH - tt) / .25, 0, 1); out = np.tanh(out * 1.5); out *= .84 / np.abs(out).max()
-    with wave.open(path, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((out * 32767).astype('<i2').tobytes())
+    return out
 
 
 def _job(a): cv2.setNumThreads(1); return frame(*a)
@@ -276,7 +285,8 @@ if __name__ == '__main__':
             fr = pool_.map(_job, [(folder, float(t), spot) for t in sys.argv[4:]])
             fr = [cv2.resize(f, (540, 960), interpolation=cv2.INTER_AREA) for f in fr]; fr += [np.zeros_like(fr[0])] * (-len(fr) % 4) if len(fr) > 4 else []; rows = [np.hstack(fr[i:i + 4]) for i in range(0, len(fr), 4)]
             cv2.imwrite(out, np.vstack(rows)[..., ::-1]); sys.exit()
-        wav = out[:-4] + '.wav'; sound(wav, spot)
+        wav = out[:-4] + '.wav'; 
+        with wave.open(wav, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100); w.writeframes((sound(spot) * 32767).astype('<i2').tobytes())
         ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav,
                                '-c:v', 'libx264', '-crf', '19', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
         for f in pool_.imap(_job, [(folder, i / FPS, spot) for i in range(int(LENGTH * FPS))]): ff.stdin.write(f.tobytes())

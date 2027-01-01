@@ -2,21 +2,20 @@
 import math, random
 import cv2, numpy as np
 from character import INK, ellipse, rgba
-from scene import H, W, drawn, over, pool
+from scene import H, W, _gx, _gy, big, drawn, over, pool, small_pool
 
 WARM, COLD, RED = (1.0, .66, .32), (.50, .68, 1.0), (.95, .16, .10)
 
 
 def lit(img, lights, ambient=(.16, .17, .22), dark=.9):
     """lights: a list of (x, y, size, colour, strength). Everything else falls into shadow, in soft cartoon steps."""
-    L = np.ones((H, W, 3), np.float32) * np.array(ambient, np.float32)
+    L = np.ones((H // 4, W // 4, 3), np.float32) * np.array(ambient, np.float32); keep = np.ones_like(L)
     for x, y, r, col, k in lights:
-        p = pool(x, y, r) ** .5; q = np.floor(p * 5) / 5; p = .55 * p + .45 * cv2.GaussianBlur(q[..., 0], (0, 0), 7)[..., None]   # a little stepping
-        L = L + p * k * np.array(col, np.float32)
-    img = img * np.minimum(L, 1.5)
-    for x, y, r, col, k in lights: img = 1 - (1 - np.clip(img, 0, 1)) * (1 - .13 * k * pool(x, y, r * .8) * np.array(col, np.float32))
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); d = np.hypot((xx - 540) / 800, (yy - 900) / 1220)[..., None]
-    return img * (1 - np.clip(d - .5, 0, 1) * dark * 1.3).clip(.05, 1)
+        col = np.array(col, np.float32); p = small_pool(x, y, r) ** .5; q = np.floor(p * 5) / 5; p = .55 * p + .45 * cv2.GaussianBlur(q, (0, 0), 1.75)   # a little stepping
+        L += p[..., None] * k * col; keep *= 1 - .13 * k * small_pool(x, y, r * .8)[..., None] * col
+    d = np.hypot((_gx - 540) / 800, (_gy - 900) / 1220)[..., None]; edge = (1 - np.clip(d - .5, 0, 1) * dark * 1.3).clip(.05, 1)
+    img = np.clip(img * big(np.minimum(L, 1.5)), 0, 1)
+    return (1 - (1 - img) * big(keep)) * big(edge)[..., None]
 
 
 def paint(*fns):

@@ -47,6 +47,13 @@ The zip's instructions must make Claude stop and ask the owner for, in this orde
   the spinning wheel in front of him.
 - **Captions:** large, 1 to 4 words at a time, in time with the voice.
 - **Voiceover:** the owner makes it in a separate voice app and uploads it. The zip asks for it after the script is approved.
+  `voice.py` lines the known words up with the recording; captions, scene lengths and scares follow the voice.
+- **Sound:** the owner loves the built-in sound effects: always keep them. The zip asks for the owner's background music (or a mood).
+- **Approved:** the Japan bear story draft is the standard for story style, pictures, pace and sound.
+
+## The kit
+`make_zip.py` packs it: tools from `world_keeper/`, instructions from `world_keeper/kit/`, stories `japan_1915` and `template`.
+After any change, unzip it somewhere clean and try `setup`, `voice`, `pictures` and `render` before sending it.
 
 ## Order of work (stop for the owner's OK after each step)
 1. Character picture
@@ -66,6 +73,6 @@ The zip must carry the same rule: never render a full video before its scene pic
   unless they say so.
 
 ## Still open
-- Video length (the Japan draft is 83 seconds with its opening; waiting for the owner to say if that feels right)
+- Video length: about 75 to 90 seconds, as in the Japan draft the owner liked
 - The boy's name
-- OK on the Japan story draft (`world_keeper/stories/japan_1915/`, made by `story.py`). The owner likes this bear and hunter kind of story
+- The owner is testing `world-keeper-kit.zip` in a new chat. Fix what they report, then run `world_keeper/make_zip.py` again

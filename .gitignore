@@ -14,3 +14,7 @@ __pycache__/
 # Made by the basement scripts
 *.exr
 /world_keeper/textures/
+/world_keeper/stories/*/work/
+/world_keeper/stories/*/pictures_*.jpg
+/world_keeper/stories/*/timing.json
+/world_keeper/stories/*/voice.*

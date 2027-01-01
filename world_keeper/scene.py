@@ -4,7 +4,8 @@ python3 scene.py ROOM.exr OUT.png
 """
 import math, sys
 import cairocffi as cairo
-import cv2, numpy as np, OpenEXR
+import functools
+import cv2, numpy as np
 from character import boy_at_wheel, hand, sleeve
 from props import WEDGES, pointer, wheel
 
@@ -13,6 +14,7 @@ INK = np.array([.040, .030, .036], np.float32)
 
 
 def load(path):
+    import OpenEXR                                                             # only needed in the workshop, with Blender
     parts = {p.name().split('.')[1]: p for p in OpenEXR.File(path).parts}
     return {k: np.asarray(list(p.channels.values())[0].pixels if len(p.channels) == 1
                           else np.dstack([c.pixels for c in p.channels.values()]), np.float32) for k, p in parts.items()}
@@ -62,9 +64,17 @@ def over(img, layer, tint=1.0):
     col, a = layer; return img * (1 - a) + col * tint
 
 
+_gy, _gx = [g.astype(np.float32) * 4 + 1.5 for g in np.mgrid[0:H // 4, 0:W // 4]]
+
+
+def small_pool(x, y, r): return np.clip(1 - np.hypot(_gx - x, _gy - y) / r, 0, 1) ** 2   # quarter size: light is soft, so nobody sees it
+def big(a): return cv2.resize(a, (W, H), interpolation=cv2.INTER_LINEAR)
+
+
+@functools.lru_cache(8)
 def pool(x, y, r):
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); d = np.hypot(xx - x, yy - y) / r
-    return np.clip(1 - d, 0, 1)[..., None] ** 2
+    """A soft round patch of light."""
+    return big(small_pool(x, y, r))[..., None]
 
 
 def scene(room_img, turn=0.0, countries=WEDGES, mood='creepy', glow=None, kick=0.0, look=(0, 0), talk=0.0, blink=0.0, lamp=(86, 1112), candle=(989, 1222)):

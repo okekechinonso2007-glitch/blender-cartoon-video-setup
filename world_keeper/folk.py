@@ -9,6 +9,7 @@ from character import INK, EYE, MOUTH, TEETH, ellipse, fill, part, rgba, smooth,
 
 def spec(**k):
     """What a person looks like. Change any of these to make someone new."""
+    # style: bowl bun crop long None   wear: kimono straw coat shirt robe   hat: fur brim cap scarf None   old: 0 or 1   beard: a colour or None
     d = dict(skin='#8f7558', dark='#5b4535', lit='#c39a68', hair='#1c1718', style='bowl', top='#3b4650', top_dark='#242b33', trim='#8b7a5c',
              width=1.0, length=1.0, old=0, beard=None, brow=1.0, iris='#3a2415', wear='kimono', hat=None, scar=False)
     d.update(k); return d
@@ -67,6 +68,18 @@ def person(c, s, mood='scared', look=(0, 0), talk=0.0, blink=0.0):
         rough(c, [(-34, 120), (34, 120), (0, 196)]); fill(c, s['dark']); band(1); band(-1)
         c.rectangle(-200, 372, 400, 92); c.set_source_rgba(*rgba(s['top_dark'])); c.fill_preserve(); stroke(c, w=6)
         c.move_to(-200, 418); c.line_to(200, 418); stroke(c, s['trim'], 4, .7); c.restore()
+    if s['wear'] in ('coat', 'shirt'):                                          # western clothes, about 1800 to 1950
+        rough(c, [(-40, 118), (40, 118), (20, 300 if s['wear'] == 'coat' else 190), (-20, 300 if s['wear'] == 'coat' else 190)]); fill(c, '#a89c80')
+        for q in (-1, 1): part(c, [(q * 34, 92), (q * 50, 112), (q * 40, 176), (q * 4, 150)], '#b8ac8e', '#7d735c', '#d8cdae', 5, 5)
+        if s['wear'] == 'coat':
+            for q in (-1, 1): part(c, [(q * 48, 112), (q * 104, 160), (q * 74, 206), (q * 92, 226), (q * 8, 344), (q * 26, 210)], s['top_dark'], '#15171b', s['top'], 7, 5)
+            c.move_to(6, 344); c.line_to(6, 620); stroke(c, w=5); [(ellipse(c, 26, y, 9, 9), fill(c, s['trim']), ellipse(c, 26, y, 9, 9), stroke(c, w=3.5)) for y in (380, 450, 520, 590)]
+        else:
+            c.move_to(0, 190); c.line_to(0, 620); stroke(c, w=4)
+            for q in (-1, 1): smooth(c, [(q * 84, 138), (q * 92, 300), (q * 78, 620)], False); stroke(c, INK, 27); smooth(c, [(q * 84, 138), (q * 92, 300), (q * 78, 620)], False); stroke(c, s['trim'], 17)
+    if s['wear'] == 'robe':                                                     # a plain long robe or dress with a simple neck
+        smooth(c, [(-58, 120), (0, 196), (58, 120)], False); stroke(c, INK, 24); smooth(c, [(-58, 120), (0, 196), (58, 120)], False); stroke(c, s['trim'], 14)
+        for x in (-70, -24, 30, 76): smooth(c, [(x * .8, 290), (x, 440), (x * 1.2, 620)], False); stroke(c, INK, 3.5, .7)
     # head
     for q in (-1, 1): part(c, [(q * 90 * w, -6), (q * 110 * w, -12), (q * 113 * w, 16), (q * 100 * w, 42), (q * 86 * w, 36)], s['skin'], s['dark'], s['lit'], 6, 5)
     jaw = 44 if s['old'] else 34
@@ -118,10 +131,19 @@ def person(c, s, mood='scared', look=(0, 0), talk=0.0, blink=0.0):
 def _hair(c, s, w):
     top = {'bowl': [(-103, 8), (-108, -50), (-78, -116), (0, -138), (78, -116), (108, -50), (103, 8), (86, 2), (80, -44), (40, -52), (0, -48), (-40, -54), (-80, -44), (-86, 2)],
            'bun': [(-98, -8), (-106, -60), (-72, -120), (0, -136), (72, -120), (106, -60), (98, -8), (84, -44), (46, -86), (0, -76), (-46, -88), (-84, -44)],
+           'long': [(-118, 190), (-122, 40), (-108, -60), (-72, -122), (0, -140), (72, -122), (108, -60), (122, 40), (118, 190), (92, 170), (88, 20), (70, -50), (14, -96), (-50, -60), (-84, 10), (-90, 170)],
            'crop': [(-98, -20), (-102, -62), (-70, -116), (0, -130), (70, -116), (102, -62), (98, -20), (84, -60), (40, -82), (0, -80), (-40, -84), (-84, -60)]}.get(s['style'])
     if s['style'] == 'bun': part(c, [(-40, -128), (-46, -168), (0, -192), (46, -168), (40, -128)], s['hair'], '#0d0a0c', '#4a3530', 8)
     if top:
         top = [(x * w, y) for x, y in top]; part(c, top, s['hair'], '#0d0a0c', '#4a3530', 12); hair_lines(c, top)
+    if s['hat'] in ('brim', 'cap'):
+        col, dk, lt = s['top_dark'], '#14161a', s['top']
+        part(c, [(-94 * w, -62), (-88, -150 if s['hat'] == 'cap' else -196), (0, -166 if s['hat'] == 'cap' else -206), (88, -150 if s['hat'] == 'cap' else -196), (94 * w, -62)], col, dk, lt, 18)
+        if s['hat'] == 'brim': part(c, [(-176, -58), (-90, -84), (0, -88), (90, -84), (176, -58), (90, -46), (0, -42), (-90, -46)], col, dk, lt, 8); c.move_to(-92 * w, -96); c.line_to(92 * w, -96); stroke(c, s['trim'], 15)
+        else: part(c, [(-100, -66), (0, -88), (100, -66), (84, -42), (0, -54), (-84, -42)], dk, '#0c0d10', col, 6)
+    if s['hat'] == 'scarf':                                                     # a cloth tied round the head
+        pts = [(-112, 90), (-122, -20), (-100, -110), (0, -152), (100, -110), (122, -20), (112, 90), (70, 150), (82, 60), (92, -20), (64, -84), (0, -100), (-64, -84), (-92, -20), (-82, 60), (-70, 150)]
+        part(c, pts, s['top'], s['top_dark'], s['trim'], 15); [(smooth(c, [(q * 20, -146), (q * 84, -96), (q * 106, 10)], False), stroke(c, INK, 3.5, .7)) for q in (-1, 1)]
     if s['hat'] == 'fur':
         pts = fur([(-120, -34), (-112, -120), (-50, -176), (50, -176), (112, -120), (120, -34), (60, -52), (-60, -52)], 11, 3, 8)
         rough(c, pts); c.set_source_rgba(*rgba('#4b3a2c')); c.fill_preserve(); stroke(c, w=6)
@@ -130,6 +152,15 @@ def _hair(c, s, w):
         r = random.Random(4)
         for _ in range(50):
             x, y = r.uniform(-100, 100), r.uniform(-165, -62); c.move_to(x, y); c.line_to(x + r.uniform(-6, 6), y + r.uniform(10, 18)); stroke(c, '#87694a' if x < 0 else '#2a1f18', 3, .8)
+
+
+def figure(c, s, mood='scared', step=0.0, **k):
+    """The whole person, standing. About 1000 tall, feet at y = 905. step: make it grow with time to walk."""
+    for q in (-1, 1):
+        x = q * 52; f = 46 * math.sin(step) * q; lift = 26 * max(0, math.cos(step) * q)
+        part(c, [(x - 46, 540), (x + 46, 540), (x + 34 + f, 860 - lift), (x - 34 + f, 860 - lift)], '#37332f', '#1c1a1a', '#5d564c', 9, 7); part(c, [(x - 38 + f, 850 - lift), (x + 36 + f, 850 - lift), (x + 54 + f, 896 - lift), (x - 46 + f, 898 - lift)], '#2a1f19', '#120d0b', '#54402f', 6, 6)
+    c.save(); c.rectangle(-400, -400, 800, 1010); c.clip(); person(c, s, mood, **k); c.restore()
+    c.move_to(-180, 610); c.line_to(180, 610); stroke(c, w=6)
 
 
 def bear(c, open_=1.0, glow='#e8a33a', col='#3a2920', light='#6e4a30'):

@@ -1,0 +1,22 @@
+THE WORLD KEEPER: HOW TO USE THIS ZIP
+
+1. Open a NEW chat with Claude. (Code execution must be switched on in Claude's settings.)
+2. Upload this zip file.
+3. Send this message with it:
+
+   Unzip this kit, read START_HERE.md and follow it step by step. Ask me for everything you need, one step at a time.
+
+Claude will then stop and ask you for:
+
+   1. the country or topic (or it finds true stories for you)
+   2. your OK on the script
+   3. the speech: you make it in your voice app and upload the sound file
+   4. the background music: upload a file, or choose a mood (dread, sorrow or chase)
+   5. your OK on the pictures
+   6. your OK on the finished video
+
+Claude adds the scary sound effects by itself.
+
+FIRST TEST: say "Use the Japan bear story". It is already drawn, so you only need the speech and the music.
+
+If Claude stops half way, just type: continue
