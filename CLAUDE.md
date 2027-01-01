@@ -72,6 +72,15 @@ The zip must carry the same rule: never render a full video before its scene pic
 - **This repository is public.** Do not commit the owner's money-story-kit, reference videos or voice files
   unless they say so.
 
+## New style, waiting for the owner's yes (not in the zip yet)
+The owner likes the visuals and sound effects but says the **storytelling is not gripping enough**, the camera is poor and there is too little detail. Shown as samples:
+`rich.py` (moving camera with depth, round light, fog, fine detail), `style_test.py` (hunter, bear, house) and `whale_test.py` (10-second camera test).
+- **The camera has its own mind:** it starts close, hides something, then slowly reveals it, like a calm, wise cameraman. Example: slippers, then along the trail, then the two people.
+- **Detail everywhere,** as on the old hunter (they love him: keep his face and scar): rooms, moon, shadows, snow, grass. The bear must not be a plain black shape.
+- **Story:** one idea everybody trusts, set up early and broken later; each line makes you need the next.
+- Blood on the floor is fine. Real victims: no wounds or dead faces.
+- **Do not re-render full videos here:** it wastes the owner's credit. Pictures and short clips only, and only change the zip after they say yes.
+
 ## Still open
 - Video length: about 75 to 90 seconds, as in the Japan draft the owner liked
 - The boy's name
