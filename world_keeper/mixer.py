@@ -96,12 +96,14 @@ def mix(ff, folder, total, opening_fx, scenes, voice, music):
             c = m.copy(); c[-f:] *= ramp[::-1]
             if i: c[:f] *= ramp
             c = c[:n - i]; base[i:i + len(c)] += c; i += len(m) - f
-    else: base = bed(music, n, dread)
+    else:
+        base = bed(music, n, dread)
+        if voice is not None and music != 'none': base = level(base, -24)
     fx = np.tanh(fx * 1.5); fx *= .84 / max(.3, np.abs(fx).max())
     if voice is not None:                                                       # everything steps back while the voice speaks
         v = level(voice, -18 - 2); act = np.sqrt(np.convolve(v[::100] ** 2, np.ones(66) / 66, 'same')); act = np.clip(act / .03, 0, 1); act = np.convolve(act, np.hanning(90) / np.hanning(90).sum(), 'same'); act = np.interp(np.arange(n), np.arange(len(act)) * 100, act)
-        loud_ = np.percentile(np.abs(voice[np.abs(voice) > .01]) if (np.abs(voice) > .01).any() else [1], 95); v = voice / loud_ * .50
-        fx *= 1 - .55 * act; base = base * (1 - .5 * act)
+        loud_ = np.percentile(np.abs(voice[np.abs(voice) > .01]) if (np.abs(voice) > .01).any() else [1], 95); v = voice / loud_ * .56
+        fx *= 1 - .80 * act; base = base * (1 - .5 * act)
     else: v = 0
     quiet = np.ones(n)
     for h in hush: quiet *= 1 - .93 * np.clip((tt - h + .5) / .12, 0, 1) * (tt < h)   # the quiet before makes the next sound hurt

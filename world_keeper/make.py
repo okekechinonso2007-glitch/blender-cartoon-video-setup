@@ -2,10 +2,13 @@
 
   setup                                   get this computer ready and test it
   script   STORY                          write VOICE_SCRIPT.txt, the words for the owner to record
-  voice    STORY FILE [--no-opening]      fit everything to the owner's recording (--no-opening: it starts at "You are...")
+  voice    STORY FILE [--srt FILE] [--no-opening]
+                                          fit everything to the owner's recording. The SRT is a second check on words and times
+                                          (--no-opening: the recording starts at "You are...")
   pictures STORY                          draw every scene once, numbered, to show the owner
   render   STORY OUT.mp4 [--music FILE or dread|sorrow|chase|none] [--minutes 4] [--redo 3,7 or all]
                                           make the video. Repeat the SAME command until it says FINISHED
+  review   STORY VIDEO                    measure the finished video and make the sheets the five reviewers need
   look     VIDEO OUT.jpg [FROM TO]        frames from a video on one sheet, to check it
 
 STORY is a folder, such as stories/japan_1915. Scene 0 is the opening.
@@ -151,9 +154,9 @@ def script(st):
     print(open(p).read()); print(f'[{n} words, about {n / 2.35 + 5:.0f} seconds. Saved as {p}]')
 
 
-def do_voice(st, f, no_open):
+def do_voice(st, f, no_open, srt=None):
     import voice
-    lines = ([''] * 3 if no_open else st.lines[:3]) + st.lines[3:]; r = voice.line_up(ffmpeg(), f, lines); keep = st.folder + '/voice' + os.path.splitext(f)[1].lower()
+    lines = ([''] * 3 if no_open else st.lines[:3]) + st.lines[3:]; r = voice.line_up(ffmpeg(), f, lines, srt); keep = st.folder + '/voice' + os.path.splitext(f)[1].lower()
     if os.path.abspath(f) != os.path.abspath(keep): shutil.copy(f, keep)
     json.dump({'file': os.path.basename(keep), 'lines': [voice.aloud(l) for l in st.lines], **r}, open(st.folder + '/timing.json', 'w')); st = Story(st.folder).plan()
     print(f"Recording: {r['seconds']:.1f} s, {r['how']}. Video will be {st.total:.1f} s (opening {st.open_len:.1f} s).")
@@ -214,7 +217,50 @@ def render(st, out, music, minutes, redo):
     with wave.open(work + '/sound.wav', 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((a * 32767).astype('<i2').tobytes())
     open(work + '/list.txt', 'w').write(''.join(f"file '{os.path.basename(p)}'\n" for p in order))
     subprocess.run([ff, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', work + '/list.txt', '-i', work + '/sound.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-ac', '2', '-b:a', '192k', '-movflags', '+faststart', out], check=True)
-    print(f'FINISHED: {out}, {st.total:.1f} seconds, {os.path.getsize(out) / 1e6:.0f} MB, ' + ('with the voice' if st.timing else 'NO VOICE YET (captions only)') + f', music: {music}')
+    print(f'FINISHED: {out}, {st.total:.1f} seconds, {os.path.getsize(out) / 1e6:.0f} MB, ' + ('with the voice' if st.timing else 'NO VOICE YET (captions only)') + f', music: {music}. NOT REVIEWED YET: run "review", then the five reviewers.')
+
+
+def review(st, video):
+    """Everything about the video that can be measured, and three frames of every scene to look at."""
+    import cv2, numpy as np
+    from voice import samples, words
+    st.plan(); v = cv2.VideoCapture(video); n = int(v.get(7)); size = int(v.get(3)), int(v.get(4)); good, bad = [], []
+    def check(ok, yes, no): (good if ok else bad).append(yes if ok else no)
+    check(size == (1080, 1920) and abs(n / FPS - st.total) < .2, f'size {size[0]}x{size[1]}, {n / FPS:.1f} s', f'size {size}, {n / FPS:.1f} s, but the plan is 1080x1920 and {st.total:.1f} s: render again')
+    check(st.open_len <= 7.05, f'opening {st.open_len:.1f} s', f'opening is {st.open_len:.1f} s: too long'); check(60 <= st.total <= 100, 'length fits 60 to 100 s', f'{st.total:.0f} s long: 75 to 90 is the aim')
+    def grab(t): v.set(1, min(n - 1, max(0, int(t * FPS)))); ok, f = v.read(); return f if ok else np.zeros((1920, 1080, 3), np.uint8)
+    cells, still, black, quick, wide = [], [], [], [], []
+    for s in [dict(n=0, start=0, secs=st.open_len, caps=[])] + st.scenes:
+        fr = [grab(s['start'] + s['secs'] * k) for k in (.12, .5, .9)]; sm = [cv2.GaussianBlur(cv2.resize(f[:1300], (135, 162), interpolation=cv2.INTER_AREA), (0, 0), 1).astype(float) for f in fr]
+        if max(np.abs(sm[0] - sm[1]).mean(), np.abs(sm[1] - sm[2]).mean()) < .25: still.append(s['n'])
+        if max(np.percentile(x, 99) for x in sm) < 40: black.append(s['n'])
+        for a, b, text in s['caps']:
+            c = text.replace('*', '')
+            if b - a < .28 or len(c) / (b - a) > 30: quick.append(f"{s['n']} \"{c}\"")
+            if len(c.split()) > 5 or len(c) > 24: wide.append(f"{s['n']} \"{c}\"")
+        for k, f in zip('abc', fr): f = cv2.resize(f, (270, 480), interpolation=cv2.INTER_AREA); cv2.putText(f, f"{s['n']}{k}", (7, 24), cv2.FONT_HERSHEY_SIMPLEX, .7, (255, 255, 255), 2); cells.append(f)
+    lst = lambda x: ', '.join(map(str, x)); check(not still, 'every scene moves', f'scenes that hardly move: {lst(still)}'); check(not black, 'no scene is too dark to see', f'very dark scenes: {lst(black)}')
+    check(not quick, 'captions stay long enough to read', f'captions too quick to read: {lst(quick)}'); check(not wide, 'captions are short', f'captions too long, so the letters get small: {lst(wide)}')
+    long_ = [s['n'] for s in st.scenes if s['secs'] > 6.2]; check(not long_, 'the picture changes often', f'scenes longer than 6 s: {lst(long_)}')
+    try: y = samples(ffmpeg(), video, 8000) / 32768.0
+    except SystemExit: y = np.zeros(8000)
+    rms = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9) if len(x) else -99; check(-24 < rms(y) < -11, f'loudness {rms(y):.0f} dB', f'loudness {rms(y):.0f} dB: should be about -18'); check(np.abs(y).max() < .995, 'the sound does not crackle', 'the sound is too loud and may crackle')
+    if st.timing:
+        src = samples(ffmpeg(), os.path.join(st.folder, st.timing['file']), 8000) / 32768.0; off, weak, gap = [], [], []
+        for at, a, b in st.pieces:                                              # find each piece of the voice again inside the finished video
+            x = src[int(a * 8000):int(b * 8000)]; i = max(0, int((at - 1.5) * 8000)); z = y[i:int((at + 1.5 + b - a) * 8000)]; m = len(x) + len(z); c = np.fft.irfft(np.fft.rfft(z, m) * np.conj(np.fft.rfft(x, m)), m)[:max(1, len(z) - len(x) + 1)]; k = int(c.argmax())
+            w = z[k:k + len(x)]; x = x[:len(w)]; g = (w @ x) / (x @ x + 1e-9); rest = w - g * x
+            hear = lambda q: np.fft.irfft(np.fft.rfft(q) * ((np.fft.rfftfreq(len(q), 1 / 8000) > 250)), len(q)); x_, rest = hear(g * x), hear(rest)   # the range that makes words clear
+            e = np.convolve(x_ ** 2, np.ones(400) / 400, 'same'); on = e > e.max() * .03; on = on[:len(rest)]; voice_, rest = rms(x_[:len(on)][on]), rms(rest[on])   # only while words are spoken
+            if abs((i + k) / 8000 - at) > .08: off.append(f'{at:.1f} s')
+            gap.append(voice_ - rest)
+            if voice_ - rest < 6: weak.append(f'{at:.1f} s ({voice_ - rest:+.0f} dB)')
+        check(not off, 'the voice is exactly where the captions are', f'voice and captions are apart at {lst(off)}'); check(not weak, f'the voice is at least {min(gap):.0f} dB louder than music and effects', f'the voice may be hard to hear at {lst(weak)}')
+        bad += ['from the voice step: ' + w for w in st.timing['warnings']]
+    else: bad.append('there is no voice in this video')
+    for f in glob.glob(st.folder + '/review_*.jpg'): os.remove(f)
+    for k in range(0, len(cells), 18): g = cells[k:k + 18]; g += [np.zeros_like(g[0])] * (-len(g) % 6); p = f'{st.folder}/review_{k // 18 + 1}.jpg'; cv2.imwrite(p, np.vstack([np.hstack(g[i:i + 6]) for i in range(0, len(g), 6)]), [cv2.IMWRITE_JPEG_QUALITY, 88]); print('sheet', p)
+    print('PASSED:\n' + '\n'.join('  ' + x for x in good) + ('\nLOOK AT:\n' + '\n'.join('  ' + x for x in bad) if bad else '\nNothing measured is wrong. Now the five reviewers.'))
 
 
 def look(video, out, a=0.0, b=None):
@@ -229,15 +275,16 @@ def look(video, out, a=0.0, b=None):
 
 if __name__ == '__main__':
     a = sys.argv[1:]; opt = {}
-    for k in ('--music', '--minutes', '--redo'):
+    for k in ('--music', '--minutes', '--redo', '--srt'):
         if k in a: i = a.index(k); opt[k] = a[i + 1]; del a[i:i + 2]
     no = '--no-opening' in a; a = [x for x in a if x != '--no-opening']; cmd = a[0] if a else ''
     if cmd == 'setup': setup()
     elif cmd == 'script' and len(a) == 2: script(Story(a[1]))
     elif cmd == 'voice' and len(a) == 3:
         if os.path.exists(a[1] + '/timing.json'): os.remove(a[1] + '/timing.json')
-        do_voice(Story(a[1]), a[2], no)
+        do_voice(Story(a[1]), a[2], no, opt.get('--srt'))
     elif cmd == 'pictures' and len(a) == 2: pictures(Story(a[1]))
     elif cmd == 'render' and len(a) == 3: render(Story(a[1]), a[2], opt.get('--music', 'dread'), float(opt.get('--minutes', 4)), opt.get('--redo', ''))
+    elif cmd == 'review' and len(a) == 3: review(Story(a[1]), a[2])
     elif cmd == 'look' and len(a) in (3, 5): look(*a[1:])
     else: print(__doc__)

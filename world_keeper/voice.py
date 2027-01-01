@@ -85,13 +85,53 @@ def _pauses(a16, lines):
     return out
 
 
-def line_up(ff, path, lines):
+def read_srt(path):
+    """An SRT (or VTT) file: a transcript with times. Returns [(start, end, words)]. A plain transcript gives times of None."""
+    s = open(path, encoding='utf-8-sig', errors='replace').read().replace('\r', ''); num = r'(?:(\d+):)?(\d+):(\d+)[,.](\d+)'; out = []
+    sec = lambda g: int(g[0] or 0) * 3600 + int(g[1]) * 60 + int(g[2]) + float('0.' + g[3])
+    marks = list(re.finditer(num + r'\s*-->\s*' + num + r'[^\n]*\n', s))
+    for m, nxt in zip(marks, marks[1:] + [None]):
+        t = s[m.end():nxt.start() if nxt else len(s)]; t = re.sub(r'\n\s*\d+\s*$', '', t) if nxt else t; w = words(re.sub(r'<[^>]*>|\{[^}]*\}|\[[^\]]*\]', ' ', t))
+        if w: out.append((sec(m.groups()[:4]), sec(m.groups()[4:]), w))
+    return out or [(None, None, words(s))]
+
+
+def _from_srt(cues, flat, warn):
+    """The SRT's time for each script word (None where the two differ), and a warning for every difference."""
+    import difflib
+    said, when = [], []
+    for a, b, w in cues:
+        p = np.cumsum([0] + [len(x) + 2.2 for x in w]); said += w; when += [None if a is None else (a + (b - a) * x / p[-1], a + (b - a) * y / p[-1], a, b) for x, y in zip(p, p[1:])]
+    got = [None] * len(flat); bad = []
+    for tag, i, j, k, l in difflib.SequenceMatcher(None, flat, said, False).get_opcodes():
+        if tag == 'equal': got[i:j] = when[k:l]
+        elif ''.join(flat[i:j]) != ''.join(said[k:l]): bad.append(f'script "{" ".join(flat[max(0, i - 2):j + 1])}" / SRT "{" ".join(said[max(0, k - 2):l + 1])}"')
+    same = sum(g is not None for g in got) if cues[0][0] is not None else len(set(flat) & set(said))
+    if same < .5 * len(flat): warn.append('The SRT does not belong to this script. It was not used.'); return None
+    warn += ['The words differ. ' + b for b in bad[:12]]
+    return got if cues[0][0] is not None else None
+
+
+def line_up(ff, path, lines, srt=None):
     """lines: the script, one string for each scene. Returns every word's start and end, the piece of sound for each line, and warnings."""
     a = samples(ff, path, 16000); ws = [words(l) for l in lines]; use = [i for i, w in enumerate(ws) if w]; flat = [w for w in sum(ws, [])]; warn = []
     secs = len(a) / 16000; v = loud(a, 16000); talk = float((v > np.percentile(v, 95) * .09).sum() * .01); pace = len(flat) / max(secs, .1)
     if not 1.2 < len(flat) / max(talk, .1) < 6.5 or pace < .8: warn.append(f'The recording has {secs:.0f} seconds for {len(flat)} words. That does not fit this script: is it the right file, and the whole script?')
     try: t = _match(a, flat); how = 'matched word by word'
-    except Exception as e: t = _pauses(a, [ws[i] for i in use]); how = 'matched by pauses only (less exact)'; warn.append(f'Word matching was not possible ({type(e).__name__}: {e}). Check the caption timing carefully.')
+    except Exception as e: t = None; fail = e
+    st = _from_srt(read_srt(srt), flat, warn) if srt else None
+    if t is None and st:                                                        # the SRT alone is a good guide
+        k = np.arange(len(flat)); ok = [i for i in k if st[i]]; t = list(zip(np.interp(k, ok, [st[i][0] for i in ok]), np.interp(k, ok, [st[i][1] for i in ok]))); how = 'timed from the SRT'
+    elif t and st:                                                              # two witnesses: do they agree?
+        off = [(t[i][0] + t[i][1]) / 2 - min(max((t[i][0] + t[i][1]) / 2, g[2]), g[3]) for i, g in enumerate(st) if g]; lost = float(np.mean(np.abs(off) > .6))
+        if lost > .35: warn.append(f'The SRT times do not fit this recording ({lost:.0%} of the words are somewhere else). Is it the SRT of this exact sound file? Its times were not used.')
+        else:
+            fixed = 0
+            for i, g in enumerate(st):
+                m = (t[i][0] + t[i][1]) / 2
+                if g and not g[2] - .6 < m < g[3] + .6: t[i] = g[:2]; fixed += 1
+            t = [(max(x, t[i - 1][0]) if i else x, y) for i, (x, y) in enumerate(t)]; how += f', checked against the SRT ({fixed} words corrected)'
+    if t is None: e = fail; t = _pauses(a, [ws[i] for i in use]); how = 'matched by pauses only (less exact)'; warn.append(f'Word matching was not possible ({type(e).__name__}: {e}). Check the caption timing carefully.')
     on = v > max(np.percentile(v, 95) * .05, np.percentile(v, 5) * 1.8); snap = []   # a word never starts or ends inside a silence
     for x, y in t:
         i, j = int(x * 100), max(int(y * 100), int(x * 100) + 1); q = np.flatnonzero(on[i:j]); runs = np.split(q, np.flatnonzero(np.diff(q) > 12) + 1) if len(q) else []

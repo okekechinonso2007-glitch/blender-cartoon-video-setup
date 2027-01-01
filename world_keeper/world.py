@@ -6,7 +6,7 @@ import difflib, json, math, os, random
 import cairocffi as cairo
 from character import HERE, INK, rgba, fill, stroke, ellipse
 
-NICK = {'USA': 'us', 'US': 'us', 'AMERICA': 'us', 'UNITED STATES': 'us', 'UAE': 'ae', 'CZECHIA': 'cz', 'SOUTH SUDAN': 'ss', 'SERBIA': 'rs',
+NICK = {'KOREA': 'kr', 'USA': 'us', 'US': 'us', 'AMERICA': 'us', 'UNITED STATES': 'us', 'UAE': 'ae', 'CZECHIA': 'cz', 'SOUTH SUDAN': 'ss', 'SERBIA': 'rs',
         'TANZANIA': 'tz', 'DR CONGO': 'cd', 'CONGO': 'cg', 'ESWATINI': 'sz', 'NORTH MACEDONIA': 'mk', 'BAHAMAS': 'bs', 'HONG KONG': 'hk',
         'MACAU': 'mo', 'PALESTINE': 'ps', 'GAZA': 'ps', 'TIMOR-LESTE': 'tl', 'TURKIYE': 'tr', 'HOLLAND': 'nl', 'VATICAN CITY': 'va', 'MICRONESIA': 'fm', 'BOSNIA': 'ba'}
 SPARE = ['FRANCE', 'JAPAN', 'USA', 'GERMANY', 'PERU', 'CHINA', 'ITALY', 'ENGLAND', 'VIETNAM', 'MEXICO', 'RUSSIA', 'INDIA', 'BRAZIL', 'SPAIN',

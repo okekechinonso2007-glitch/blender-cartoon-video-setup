@@ -14,13 +14,14 @@ Then greet the owner in two or three lines and go to step 1. Do not explain the 
 
 ## The six stops
 At each one, **stop, send what is listed, ask, and end your message.** Never skip ahead, never guess the answer, never do two stops
-in one message. Only steps 3 and 4 may be asked for together if the owner sends both.
+in one message. If the owner sends the speech, the SRT and the music together, take them all.
 
 ### 1. The story
 Ask: "Which country or topic do you want? Or shall I find three true stories for you to pick from?"
 Also say that the **Japan bear story, 1915**, is ready drawn in this kit, and is the quickest way to try everything out.
 - If they want ideas: search the web and offer **three**, each in two lines: country, town, year, and what makes it frightening.
-  Choose strange or terrible true events that are well documented. The audience is **American**. Do not offer African stories unless the owner asks.
+  Choose strange or terrible true events that are well documented, from anywhere in the world, each from a different part of it.
+  The audience is **American**: pick stories they can follow without knowing the place, and do not let one region take over the channel.
 - The story comes first. Its country then goes on the wheel by itself. **Every country works**, and always go to a **state and town**, never only a country.
 - Name the exact country, never a group such as "Arab". Stories are about events. Never blame a people or a religion.
 
@@ -30,13 +31,17 @@ Check every fact on real pages first, at least two sources for each main fact. T
 Send: the words to be spoken, exactly as that command prints them, how long it will be, your sources as links, and one line on
 what is uncertain or invented. Ask: "Is this script good, or what should I change?"
 
-### 3. The speech (voice-over)
+### 3. The speech (voice-over) and its SRT
 After the script is approved, send the final words once more as plain text they can copy, and ask:
-"Please make the speech in your voice app with exactly these words, then upload the sound file here."
+"Please make the speech in your voice app with exactly these words. Then upload two files: **the sound file**, and **the SRT file** if your app can give one."
+Explain once: an SRT is a small text file that says which words are spoken and at what second, so the captions stay with the voice.
+In many apps it is under Export or Download, called SRT, subtitles, captions or transcript. It must be made from **the same recording**.
+**If their app has no SRT, go on without it**: the kit finds the times by itself, and the SRT is a second check. A plain transcript also helps, for the words only.
 Tips to pass on: a slow, low, calm voice; a short pause at each line break; no music behind it; include the first lines
 (they are spoken over the wheel). Say how difficult names are spoken only if you found it in a source. **Do not continue without the speech**,
 unless they say to go on without a voice.
-Then run `python3 tools/make.py voice STORY FILE`. It fits captions, pictures and sounds to the voice. Read every CHECK line it prints.
+Then run `python3 tools/make.py voice STORY FILE --srt SRTFILE` (leave out `--srt` if there is none). It fits captions, pictures and sounds to the voice. Read every CHECK line it prints.
+A word that differs only in the SRT may be the SRT's own spelling mistake, above all in names: compare before you change anything.
 If the words differ from the script, change the script's line to what was really said, or ask for that recording again.
 Use `--no-opening` if the recording starts at the story instead of "What if you were born".
 
@@ -54,10 +59,35 @@ Send the sheets and ask: "Are these pictures good? Tell me the number of any you
 
 ### 6. The video
 Run `python3 tools/make.py render STORY OUT.mp4 --music ...`. It works for about 4 minutes, then stops. **Run the same command again until it says FINISHED**
-(use `--minutes 2` if your commands are cut off earlier). Tell the owner roughly how long it will take. Then run `look` on it and check the frames yourself.
-Send the video file and ask: "Is it good, or what should I change?" When they ask for a change, only redo that part:
+(use `--minutes 2` if your commands are cut off earlier). Tell the owner roughly how long it will take. 
+**Then the five reviewers, before the owner sees it** (see "The five reviewers"). Only when they have passed it,
+send the video file with their short report and ask: "Is it good, or what should I change?" When they ask for a change, only redo that part:
 changed words, times or a changed scene are noticed by themselves; after changing something a scene shares with others, add `--redo 7` (or `--redo all`) once.
 With the finished video, give a title, a two-line description with the sources, and five hashtags.
+
+## The five reviewers
+Run `python3 tools/make.py review STORY OUT.mp4`. It measures the video and saves review sheets: three frames of each scene, numbered (7a, 7b, 7c).
+Then review the video five separate times, each time as a different, strict person who did not make it and wants to find faults.
+If you can start separate helper agents, give each reviewer to one, with the sheets, the script, the sources and its list below. If not, do them one after another yourself.
+Each reviewer writes down what was looked at, the faults found with scene numbers, and PASS or FIX. "Looks good" without evidence does not count.
+
+1. **Fact checker.** Opens the sources again. Is every spoken line and every word on screen supported? Names, dates, numbers, place on the map?
+   Is anything unproven said as if it were certain? Are the victims treated with respect, and no people or religion blamed?
+2. **Picture checker.** Looks at every frame on every sheet. Hands, eyes, hats, doubled or floating parts, cut-off faces, things overlapping? Does each character look
+   the same every time? Right clothes, houses and objects for that place and year? Does each picture show what the words say? Is it dark and uneasy, but clear on a phone?
+3. **Voice and caption checker.** Reads the measured results and runs `look` with FROM and TO around the scares. Do the captions say what the voice says, spelled right?
+   Do they stay clear of faces, the right edge and the bottom fifth? Does each scare land on its word?
+4. **Sound checker.** Cannot hear, so works from the measurements and the effects written in `STORY`. Is the voice clear above everything? Does each effect fit its picture?
+   Is there silence before the biggest scare? Is the owner's own music in it? Says plainly what the owner must listen to.
+5. **First-time viewer.** An American who knows nothing about this and is about to scroll away. Does something happen in the first second? Is each step clear without
+   explanation? Where does it get slow or confusing? Does the ending land? Names the weakest scene.
+
+Fix every FIX, render again (only the changed scenes are made again), run `review` again, and let the reviewers who found faults look again. At most three rounds.
+If a fix needs new words from the owner's voice, do not change it silently: ask them.
+Then tell the owner in five short lines, one for each reviewer: what was checked, what was fixed, and honestly what is still not perfect.
+Say that the reviewers are you checking your own work in five ways, not real people.
+
+Use two of them early as well, because it saves the owner work: the **fact checker and first-time viewer before step 2** is shown, and the **picture checker before step 5** is shown.
 
 ## For the Japan story
 It is already written, drawn and timed, so at step 2 send its `VOICE_SCRIPT.txt`, and continue from there. Its facts were only checked from search summaries:

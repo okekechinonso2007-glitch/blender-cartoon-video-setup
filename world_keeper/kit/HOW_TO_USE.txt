@@ -10,13 +10,18 @@ Claude will then stop and ask you for:
 
    1. the country or topic (or it finds true stories for you)
    2. your OK on the script
-   3. the speech: you make it in your voice app and upload the sound file
+   3. the speech: you make it in your voice app and upload the sound file,
+      and its SRT file if your app has one (a transcript with times; it keeps
+      the captions exactly with the voice)
    4. the background music: upload a file, or choose a mood (dread, sorrow or chase)
    5. your OK on the pictures
    6. your OK on the finished video
 
-Claude adds the scary sound effects by itself.
+Claude adds the scary sound effects by itself. Before you get the video, five
+reviewers check it: facts, pictures, voice and captions, sound, and a
+first-time viewer. You get a short report with the video.
 
-FIRST TEST: say "Use the Japan bear story". It is already drawn, so you only need the speech and the music.
+FIRST TEST: say "Use the Japan bear story". It is already drawn, so you only need the speech (with its SRT)
+and the music.
 
 If Claude stops half way, just type: continue

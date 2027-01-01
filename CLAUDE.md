@@ -17,10 +17,10 @@ The zip's instructions must make Claude stop and ask the owner for, in this orde
 1. which country or topic, or offer a few researched true stories. The story comes first: its country then goes on the wheel,
    and its state and town go on the map
 2. OK on the script
-3. the **voiceover** file
+3. the **voiceover** file and its **SRT** (a transcript with times; optional if their app has none)
 4. the **background music** and any **sound effects** of their own (fall back to the built-in ones if they say skip)
 5. OK on the scene pictures
-6. OK on the finished video
+6. OK on the finished video, only after **five reviewers** have checked it (facts, pictures, voice and captions, sound, first-time viewer)
 
 ## Decided
 - **Shape:** tall, 1080x1920. Keep faces and captions clear of the app buttons (right edge and bottom fifth).
@@ -31,7 +31,7 @@ The zip's instructions must make Claude stop and ask the owner for, in this orde
   owner gives theirs. They like it, but want the zip's sound **more horrific**.
 - **Title question:** "What if you were born... in Japan?" The owner said the question is good.
 - **Any country, exact place:** never stop at the country. The map zooms into the state or town (a file in `spots/` says where).
-- **Audience: the US.** Do not build the channel around African stories.
+- **Audience: the US. Stories from the whole world** (the owner named Japan, Nigeria, USA, Korea). Mix regions; do not build the channel around one, such as Africa.
 - **Name the exact country,** never a group such as "Arab". Stories are about events; never blame a people or a religion.
 - **Opening picture:** `world_keeper/opening_scene.png`. The pointer above the wheel picks the country.
 - **Story shape:** told to the viewer as "you", in short present-tense lines. New picture every 2 to 3 seconds,
