@@ -42,6 +42,7 @@ Tips to pass on: a slow, low, calm voice; a short pause at each line break; no m
 unless they say to go on without a voice.
 Then run `python3 tools/make.py voice STORY FILE --srt SRTFILE` (leave out `--srt` if there is none). It fits captions, pictures and sounds to the voice. Read every CHECK line it prints.
 A word that differs only in the SRT may be the SRT's own spelling mistake, above all in names: compare before you change anything.
+If the video comes out longer than 95 seconds because the voice is slow, run it again with `--pause .4 --speed 1.08` and tell the owner. Never go above 1.15.
 If the words differ from the script, change the script's line to what was really said, or ask for that recording again.
 Use `--no-opening` if the recording starts at the story instead of "What if you were born".
 
@@ -49,7 +50,7 @@ Use `--no-opening` if the recording starts at the story instead of "What if you 
 Ask: "What music do you want behind the voice? Upload a music file, or tell me the mood: **dread** (low, creeping), **sorrow** (slow, sad notes)
 or **chase** (fast heartbeat drums). I will add the scary sound effects myself. If you have your own sound effects, send those too."
 - The sound effects (growls, heartbeats, crashes, breathing) are **always** in the video. The owner loves them. The music is added under them.
-- Their music file goes in the story folder and is used with `--music`. Remind them once to use music they are allowed to use.
+- Their music file goes in the story folder and is used with `--music`. A short file is fine: it repeats smoothly to the end of the video. Remind them once to use music they are allowed to use.
 - Their own effects go in `STORY/sounds/`. A file named like a built-in one (roar.mp3) replaces it.
 - If they say skip, use `--music dread`.
 

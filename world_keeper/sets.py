@@ -88,7 +88,8 @@ def candles(n=7):
 
 
 def last_eyes(size=1.0):
-    """Two eyes in the black, then nothing."""
-    img = np.zeros((H, W, 3), np.float32) + np.array([.018, .02, .03], np.float32); o = (1 - shut(1.0)) * (1 - ease((K.t - 2.4) / .1)) * ease(K.t / .5)
+    """Two eyes in the black. They go... and come back at the very end."""
+    gone = cue('search', 2.3); back = max(K.cues.values(), default=3.4) + 1.1      # they shut at "Search for", and open again after the last word
+    img = np.zeros((H, W, 3), np.float32) + np.array([.018, .02, .03], np.float32); o = (1 - shut(1.0)) * max((1 - ease((K.t - gone) / .1)) * ease(K.t / .5), ease((K.t - back) / .12))
     for q in (-1, 1): img = np.maximum(img, stage.paint(lambda c: (ellipse(c, 540 + q * 120, 700, 32, 25 * o + .1), fill(c, '#f2a53a', o), ellipse(c, 540 + q * 120, 700, 9, 17 * o + .1), fill(c, INK, o)))); img = 1 - (1 - img) * (1 - .6 * o * pool(540 + q * 120, 700, 190) * np.array([1, .5, .15], np.float32))
     return img

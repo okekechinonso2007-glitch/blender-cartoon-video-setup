@@ -2,8 +2,9 @@
 
   setup                                   get this computer ready and test it
   script   STORY                          write VOICE_SCRIPT.txt, the words for the owner to record
-  voice    STORY FILE [--srt FILE] [--no-opening]
+  voice    STORY FILE [--srt FILE] [--pause .4] [--speed 1.08] [--no-opening]
                                           fit everything to the owner's recording. The SRT is a second check on words and times
+                                          For a slow voice: --pause shortens long silences, --speed (up to 1.15) quickens it a little
                                           (--no-opening: the recording starts at "You are...")
   pictures STORY                          draw every scene once, numbered, to show the owner
   render   STORY OUT.mp4 [--music FILE or dread|sorrow|chase|none] [--minutes 4] [--redo 3,7 or all]
@@ -154,9 +155,13 @@ def script(st):
     print(open(p).read()); print(f'[{n} words, about {n / 2.35 + 5:.0f} seconds. Saved as {p}]')
 
 
-def do_voice(st, f, no_open, srt=None):
+def do_voice(st, f, no_open, srt=None, pause=None, speed=None):
     import voice
-    lines = ([''] * 3 if no_open else st.lines[:3]) + st.lines[3:]; r = voice.line_up(ffmpeg(), f, lines, srt); keep = st.folder + '/voice' + os.path.splitext(f)[1].lower()
+    lines = ([''] * 3 if no_open else st.lines[:3]) + st.lines[3:]; r = voice.line_up(ffmpeg(), f, lines, srt)
+    if pause or speed:                                                          # the SRT belongs to the original, so check first, then quicken
+        g = st.folder + '/voice_quick.wav'; voice.tighten(ffmpeg(), f, g, float(pause or 9), float(speed or 1)); first = r; r = voice.line_up(ffmpeg(), g, lines); r['warnings'] = first['warnings'] + r['warnings']; f = g
+        print(f"The voice was {first['seconds']:.1f} s, now {r['seconds']:.1f} s.")
+    keep = st.folder + '/voice' + os.path.splitext(f)[1].lower()
     if os.path.abspath(f) != os.path.abspath(keep): shutil.copy(f, keep)
     json.dump({'file': os.path.basename(keep), 'lines': [voice.aloud(l) for l in st.lines], **r}, open(st.folder + '/timing.json', 'w')); st = Story(st.folder).plan()
     print(f"Recording: {r['seconds']:.1f} s, {r['how']}. Video will be {st.total:.1f} s (opening {st.open_len:.1f} s).")
@@ -275,14 +280,14 @@ def look(video, out, a=0.0, b=None):
 
 if __name__ == '__main__':
     a = sys.argv[1:]; opt = {}
-    for k in ('--music', '--minutes', '--redo', '--srt'):
+    for k in ('--music', '--minutes', '--redo', '--srt', '--pause', '--speed'):
         if k in a: i = a.index(k); opt[k] = a[i + 1]; del a[i:i + 2]
     no = '--no-opening' in a; a = [x for x in a if x != '--no-opening']; cmd = a[0] if a else ''
     if cmd == 'setup': setup()
     elif cmd == 'script' and len(a) == 2: script(Story(a[1]))
     elif cmd == 'voice' and len(a) == 3:
         if os.path.exists(a[1] + '/timing.json'): os.remove(a[1] + '/timing.json')
-        do_voice(Story(a[1]), a[2], no, opt.get('--srt'))
+        do_voice(Story(a[1]), a[2], no, opt.get('--srt'), opt.get('--pause'), opt.get('--speed'))
     elif cmd == 'pictures' and len(a) == 2: pictures(Story(a[1]))
     elif cmd == 'render' and len(a) == 3: render(Story(a[1]), a[2], opt.get('--music', 'dread'), float(opt.get('--minutes', 4)), opt.get('--redo', ''))
     elif cmd == 'review' and len(a) == 3: review(Story(a[1]), a[2])

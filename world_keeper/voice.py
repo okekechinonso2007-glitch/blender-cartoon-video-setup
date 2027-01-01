@@ -85,6 +85,16 @@ def _pauses(a16, lines):
     return out
 
 
+def tighten(ff, path, out, pause=.4, speed=1.0):
+    """For a slow recording: no silence longer than `pause` seconds, and a little faster without changing how high the voice is."""
+    R = 44100; a = samples(ff, path, R).astype(np.float32); v = loud(a, R); q = v < np.percentile(v, 95) * .045; edge = np.flatnonzero(np.diff(np.r_[0, q.astype(int), 0])); keep, at = [], 0
+    for x, y in zip(edge[::2], edge[1::2]):
+        if (y - x) * .01 > pause + .05 and x > 0 and y < len(v): h = int(pause / 2 * R); keep.append(a[at:int(x * .01 * R) + h]); at = int(y * .01 * R) - h
+    keep.append(a[at:]); o = keep[0]; f = 400; r = np.linspace(0, 1, f)
+    for k in keep[1:]: o = np.concatenate([o[:-f], o[-f:] * (1 - r) + k[:f] * r, k[f:]])
+    subprocess.run([ff, '-v', 'error', '-y', '-f', 's16le', '-ar', str(R), '-ac', '1', '-i', '-', '-af', f'atempo={speed}', out], input=np.clip(o, -32768, 32767).astype('<i2').tobytes(), check=True)
+
+
 def read_srt(path):
     """An SRT (or VTT) file: a transcript with times. Returns [(start, end, words)]. A plain transcript gives times of None."""
     s = open(path, encoding='utf-8-sig', errors='replace').read().replace('\r', ''); num = r'(?:(\d+):)?(\d+):(\d+)[,.](\d+)'; out = []
