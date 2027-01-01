@@ -56,16 +56,18 @@ def flag(c, name, x, y, w, h, line=4):
 WEDGES = ['FRANCE', 'NIGERIA', 'JAPAN', 'USA', 'GERMANY', 'PERU', 'CHINA', 'ITALY', 'GHANA', 'ENGLAND', 'VIETNAM', 'SOUTH AFRICA']
 
 
-def wheel(c, x, y, r, turn=0.0, countries=WEDGES, glow=None):
+def wheel_base(c, r):
+    """The stand, which does not turn. It reaches down to the floor."""
+    for s in (-1, 1):
+        pts = [(s * r * .10, 0), (s * r * .30, 0), (s * r * .80, r * 1.22), (s * r * 1.55, r * 3.2), (s * r * 1.2, r * 3.2), (s * r * .52, r * 1.22)]
+        smooth(c, pts); fill(c, '#3a2318'); smooth(c, pts); stroke(c, w=7)
+
+
+def wheel_disc(c, r, countries=WEDGES, glow=None):
+    """The part that turns."""
     n = len(countries); step = 2 * math.pi / n
-    c.save(); c.translate(x, y)
-    for s in (-1, 1):                                                          # wooden stand
-        smooth(c, [(s * r * .10, 0), (s * r * .30, 0), (s * r * .80, r * 1.22), (s * r * .52, r * 1.22)]); fill(c, '#3a2318')
-        smooth(c, [(s * r * .10, 0), (s * r * .30, 0), (s * r * .80, r * 1.22), (s * r * .52, r * 1.22)]); stroke(c, w=7)
-    ellipse(c, 0, 0, r * 1.09, r * 1.09); fill(c, '#4a2c1a')
-    ellipse(c, -r * .02, -r * .02, r * 1.055, r * 1.055); fill(c, '#70452a')
+    ellipse(c, 0, 0, r * 1.09, r * 1.09); fill(c, '#70452a')
     ellipse(c, 0, 0, r * 1.09, r * 1.09); stroke(c, w=8)
-    c.save(); c.rotate(turn)
     for i, name in enumerate(countries):
         c.save(); c.rotate(i * step)
         c.move_to(0, 0); c.arc(0, 0, r, -math.pi / 2 - step / 2, -math.pi / 2 + step / 2); c.close_path()
@@ -76,19 +78,27 @@ def wheel(c, x, y, r, turn=0.0, countries=WEDGES, glow=None):
         flag(c, name, -fw / 2, -r * .94, fw, fw * .62, 4)
         c.select_font_face('Permanent Marker', cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
         size = r * .105; c.set_font_size(size); tw = c.text_extents(name)[2]
-        if tw > r * .385: size *= r * .385 / tw; c.set_font_size(size); tw = r * .385
+        if tw > r * .385: size *= r * .385 / tw; c.set_font_size(size)
         c.rotate(math.pi / 2); c.move_to(-r * .70, size * .36)
         c.set_source_rgba(*rgba('#1a0f0a')); c.show_text(name); c.restore()
     for i in range(n):                                                         # brass pegs that hit the pointer
         a = -math.pi / 2 + (i + .5) * step
         ellipse(c, math.cos(a) * r * 1.045, math.sin(a) * r * 1.045, r * .03, r * .03)
         c.set_source_rgba(*rgba('#c99a4b')); c.fill_preserve(); stroke(c, w=4)
-    c.restore()
-    g = cairo.RadialGradient(-r * .55, -r * .7, r * .2, -r * .1, -r * .1, r * 1.35)  # lamp from upper left
+    _hub(c, r * .245, 0)
+
+
+def wheel_light(c, r):
+    """Lamp light and shadow lying on the wheel. It stays still while the wheel turns."""
+    g = cairo.RadialGradient(-r * .55, -r * .7, r * .2, -r * .1, -r * .1, r * 1.35)
     g.add_color_stop_rgba(0, 1, .7, .3, .16); g.add_color_stop_rgba(.5, 0, 0, 0, .12); g.add_color_stop_rgba(1, .02, .01, .02, .74)
     ellipse(c, 0, 0, r * 1.09, r * 1.09); c.set_source(g); c.fill()
-    _hub(c, r * .245, turn)
-    c.restore()
+
+
+def wheel(c, x, y, r, turn=0.0, countries=WEDGES, glow=None):
+    c.save(); c.translate(x, y); wheel_base(c, r)
+    c.save(); c.rotate(turn); wheel_disc(c, r, countries, glow); c.restore()
+    wheel_light(c, r); c.restore()
 
 
 def _hub(c, r, turn):

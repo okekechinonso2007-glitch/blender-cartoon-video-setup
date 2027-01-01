@@ -230,29 +230,40 @@ def boy(c, mood='calm', full=True, **k):
     head(c, mood, **k)
 
 
-def boy_at_wheel(c, mood='creepy', reach=1.0, **k):
-    """The boy from the waist up, arms forward. Draw the wheel first, then call hands() on top of it."""
-    part(c, [(-44, 120), (-106, 150), (-118, 230), (-112, 430), (112, 430), (118, 230), (106, 150), (44, 120)],
+def boy_at_wheel(c, mood='creepy', tilt=0.0, **k):
+    """The boy behind his desk, without arms. tilt = leaning his head, in radians."""
+    part(c, [(-44, 120), (-106, 150), (-118, 230), (-114, 430), (-112, 640), (112, 640), (114, 430), (118, 230), (106, 150), (44, 120)],
          HOODIE, HOODIE_DARK, HOODIE_LIT, 22)
     globe(c, 0, 236, 40)
-    for m in (lambda p: p, mirror):
-        part(c, m([(-96, 150), (-134, 190), (-182, 290), (-206, 372), (-186, 410), (-150, 402), (-136, 340), (-98, 262)]),
-             HOODIE, HOODIE_DARK, HOODIE_LIT, 12)
-        smooth(c, m([(-176, 330), (-156, 342), (-142, 336)]), False); stroke(c, w=3.5)
     neck_and_hood(c)
-    head(c, mood, **k)
+    c.save(); c.translate(0, 100); c.rotate(tilt); c.translate(0, -100); head(c, mood, **k); c.restore()
 
 
-def hands(c, x, y, s=1.0):
-    """Two small hands gripping the wheel's rim, x to each side of the middle."""
-    for side in (-1, 1):
-        c.save(); c.translate(side * x, y); c.scale(-side * s, s); c.rotate(.55)
-        part(c, [(-40, -30), (4, -40), (34, -22), (38, 12), (8, 28), (-34, 18)], SKIN, SKIN_DARK, SKIN_LIT, 8, 5)
-        for i in range(4):
-            fy = -30 + i * 16
-            part(c, [(14, fy - 8), (44, fy - 6), (62, fy + 3), (56, fy + 12), (30, fy + 10), (12, fy + 8)],
-                 SKIN, SKIN_DARK, SKIN_LIT, 4, 4.5)
-        c.restore()
+def sleeve(c, side, hand):
+    """One arm from his shoulder to wherever the hand is. side: -1 left of the picture, 1 right."""
+    x0, y0 = side * 92, 172; x2, y2 = hand
+    reach = math.hypot(x2 - x0, y2 - y0); bend = max(8, 80 - reach * .18)
+    x1, y1 = (x0 + x2) / 2 + side * bend, (y0 + y2) / 2
+    left, right = [], []
+    for i in range(7):
+        t = i / 6
+        x = (1 - t) ** 2 * x0 + 2 * t * (1 - t) * x1 + t * t * x2; y = (1 - t) ** 2 * y0 + 2 * t * (1 - t) * y1 + t * t * y2
+        dx = (1 - t) * (x1 - x0) + t * (x2 - x1); dy = (1 - t) * (y1 - y0) + t * (y2 - y1); d = math.hypot(dx, dy) or 1
+        w = 37 - 7 * t
+        left.append((x - dy / d * w, y + dx / d * w)); right.append((x + dy / d * w, y - dx / d * w))
+    part(c, left + right[::-1], HOODIE, HOODIE_DARK, HOODIE_LIT, 12)
+
+
+def hand(c, x, y, side, s=1.0, rot=.55, grip=1.0):
+    """A small hand. grip 1 = fingers curled round the rim, 0 = lying flat."""
+    c.save(); c.translate(x, y); c.scale(-side * s, s); c.rotate(rot)
+    part(c, [(-40, -30), (4, -40), (34, -22), (38, 12), (8, 28), (-34, 18)], SKIN, SKIN_DARK, SKIN_LIT, 8, 5)
+    far = 62 + 12 * (1 - grip)
+    for i in range(4):
+        fy = -30 + i * 16
+        part(c, [(14, fy - 8), (44, fy - 6), (far, fy + 3), (far - 6, fy + 12), (30, fy + 10), (12, fy + 8)],
+             SKIN, SKIN_DARK, SKIN_LIT, 4, 4.5)
+    c.restore()
 
 
 def backdrop(c, x, y, w, h):

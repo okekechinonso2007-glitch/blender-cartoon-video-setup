@@ -5,7 +5,7 @@ python3 scene.py ROOM.exr OUT.png
 import math, sys
 import cairocffi as cairo
 import cv2, numpy as np, OpenEXR
-from character import boy_at_wheel, hands
+from character import boy_at_wheel, hand, sleeve
 from props import WEDGES, pointer, wheel
 
 W, H = 1080, 1920
@@ -69,7 +69,7 @@ def pool(x, y, r):
 
 def scene(room_img, turn=0.0, countries=WEDGES, mood='creepy', glow=None, kick=0.0, look=(0, 0), talk=0.0, blink=0.0, lamp=(86, 1112), candle=(989, 1222)):
     img = room_img.copy()
-    def boy(c): c.translate(540, 560); c.scale(1.62, 1.62); boy_at_wheel(c, mood, look=look, talk=talk, blink=blink)
+    def boy(c): c.translate(540, 560); c.scale(1.62, 1.62); boy_at_wheel(c, mood, look=look, talk=talk, blink=blink); [sleeve(c, q, (q * 196, 405)) for q in (-1, 1)]
     b = drawn(boy)
     sh = cv2.GaussianBlur(np.roll(b[1], (18, 60), (0, 1)), (0, 0), 26)[..., None]
     img = img * (1 - .6 * sh)                                                  # his shadow on the room
@@ -79,7 +79,7 @@ def scene(room_img, turn=0.0, countries=WEDGES, mood='creepy', glow=None, kick=0
     img = over(img, b, shade * warm)
     def front(c):
         wheel(c, 540, 1500, 372, turn, countries, glow); pointer(c, 540, 1098, .95, kick)
-        c.translate(540, 0); hands(c, 312, 1238, 1.28)
+        for q in (-1, 1): hand(c, 540 + q * 312, 1238, q, 1.28)
     f = drawn(front)
     sh = cv2.GaussianBlur(np.roll(f[1], (16, 22), (0, 1)), (0, 0), 18)[..., None]
     img = img * (1 - .5 * sh * (1 - f[1])); img = over(img, f, np.clip(shade + .08, 0, 1.1) * warm)

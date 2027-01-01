@@ -25,6 +25,7 @@ The zip's instructions must make Claude stop and ask the owner for, in this orde
 - **Shape:** tall, 1080x1920. Keep faces and captions clear of the app buttons (right edge and bottom fifth).
 - **The boy is only the hook.** He opens each video so people know the channel: he spins the wheel, it lands on
   the country, the story starts, and he is gone. The story has its own new characters.
+- **Opening video:** `world_keeper/opening.py` makes the 10 seconds for any country. Its sound is a stand-in until the owner gives theirs.
 - **Opening picture:** `world_keeper/opening_scene.png`. The pointer above the wheel picks the country.
 - **Story shape:** told to the viewer as "you", in short present-tense lines. New picture every 2 to 3 seconds,
   many close-ups (eyes, hands, feet), one warm light in a dark scene, slow camera moves. Near the end, say what

@@ -1,5 +1,7 @@
 """Builds the basement in 3D and renders it. Run with Blender:
   blender -b --factory-startup -P basement.py -- OUT.exr [width height samples]
+For a camera move, put ## in the name and add how far back the camera stands (metres) for each picture:
+  ... -- plate_##.exr 1080 1920 10 1.25 1.0 0.5 0
 Saves colour, light, distance and object-number layers; scene.py turns them into the inked cartoon look.
 """
 import bpy, math, os, random, sys
@@ -7,7 +9,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[sys.argv.index('--') + 1:]
-OUT = os.path.abspath(args[0]); W, H, SPP = [int(a) for a in (args[1:] + ['1080', '1920', '24'][len(args) - 1:])]
+OUT = os.path.abspath(args[0]); W, H, SPP = [int(a) for a in (args[1:4] + ['1080', '1920', '24'][len(args[1:4]):])]
 R = random.Random(11)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -125,6 +127,8 @@ tube(.98, 2.45, 1.6, .035, 3.3, '#4d4a42'); tube(0, 2.42, 3.0, .04, 3.4, '#4d4a4
 # ---- desk and the things on it ----
 DY, DZ = -.55, .88
 for i in range(5): box(0, DY - .5 + i * .25, DZ, 2.5, .244, .06, R.choice(['#6a4127', '#744a2d', '#63402a']), bevel=.005)
+box(0, DY - .57, DZ - .17, 2.4, .05, .27, '#4d2e1c', bevel=.006); box(0, DY - .5, .38, 2.3, .05, .66, '#341f15')   # front of the desk
+for x in (-.62, .62): box(x, DY - .605, DZ - .17, .74, .03, .2, '#63402a', bevel=.008); ball(x, DY - .635, DZ - .17, .025, '#a8793a')
 LX, LY = -.60, -.22
 box(LX, LY, DZ + .05, .28, .2, .05, '#6e2f2a', (0, 0, .2), .006); box(LX, LY, DZ + .095, .24, .18, .04, '#2f4a4a', (0, 0, -.1), .006)
 tube(LX, LY, DZ + .13, .09, .03, '#7b5a2c'); tube(LX, LY, DZ + .38, .014, .5, '#8a6232')                   # lamp
@@ -162,4 +166,7 @@ for p in ('z', 'diffuse_color', 'diffuse_direct', 'diffuse_indirect', 'emit', 'o
 try: sc.render.image_settings.media_type = 'MULTI_LAYER_IMAGE'
 except Exception: pass
 sc.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; sc.render.image_settings.color_depth = '32'
-sc.render.filepath = OUT; bpy.ops.render.render(write_still=True)
+backs = [float(a) for a in args[4:]] or [0.0]
+sc.render.use_persistent_data = True; home = co.location.y
+for i, b in enumerate(backs):
+    co.location.y = home - b; sc.render.filepath = OUT.replace('##', '%02d' % i); bpy.ops.render.render(write_still=True)
