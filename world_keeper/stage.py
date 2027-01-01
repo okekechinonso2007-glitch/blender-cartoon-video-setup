@@ -33,15 +33,18 @@ def snow(c, n=160, seed=1, t=0.0, big=1.0, a=.85):
         ellipse(c, x, y, (2 + 8 * z) * big, (2 + 9 * z) * big); c.set_source_rgba(*rgba('#dfe2e0', a * (.45 + .5 * z))); c.fill()
 
 
-def caption(c, s, y=1330, size=104, col='#f1e8d2'):
-    """Big spoken words. Put *stars* round a word to make it amber."""
-    c.select_font_face('Permanent Marker'); c.set_font_size(size); ws = s.split(); sp = size * .30
-    wid = [c.text_extents(w.strip('*'))[4] for w in ws]; tot = sum(wid) + sp * (len(ws) - 1)
-    if tot > 850: size *= 850 / tot; return caption(c, s, y, size, col)
-    x = 520 - tot / 2
-    for w, d in zip(ws, wid):
-        c.move_to(x, y); c.text_path(w.strip('*')); c.set_source_rgba(*rgba(INK)); c.set_line_width(size * .24); c.stroke_preserve()
-        c.set_source_rgba(*rgba('#e0a13c' if '*' in w else col)); c.fill(); x += d + sp
+def caption(c, s, y=1330, size=112, col='#f1e8d2', grow=1.0):
+    """Big spoken words. Put *stars* round words to make them amber."""
+    c.select_font_face('Permanent Marker'); c.set_font_size(size); sp = size * .30; ws, hot = [], False
+    for w in s.split():
+        hot = hot or w.startswith('*'); ws.append((w.strip('*'), hot)); hot = hot and not w.endswith('*')
+    wid = [c.text_extents(w)[4] for w, _ in ws]; tot = sum(wid) + sp * (len(ws) - 1)
+    if tot > 850: return caption(c, s, y, size * 845 / tot, col, grow)
+    c.save(); c.translate(520, y - size * .35); c.scale(grow, grow); x = -tot / 2
+    for (w, h), d in zip(ws, wid):
+        c.move_to(x, size * .35); c.text_path(w); c.set_source_rgba(*rgba(INK)); c.set_line_width(size * .24); c.stroke_preserve()
+        c.set_source_rgba(*rgba('#e0a13c' if h else col)); c.fill(); x += d + sp
+    c.restore()
 
 
 def finish(img, words=None, y=1330):

@@ -9,10 +9,10 @@ The main project: a dark cartoon horror series. `CLAUDE.md` holds the plan and t
 - `world_keeper/character_sheet.png`: the boy, full body and four moods
 - `world_keeper/character.py`: the code that draws him. Needs `pip install cairocffi`, then run `python3 world_keeper/character.py`
 - `world_keeper/opening_scene.png`: the boy, the wheel and the basement together
-- `world_keeper/opening_test.mp4`: the 13-second opening. `opening.py` makes it, for any country and town
+- `world_keeper/opening_test.mp4`: the 6-second opening. `opening.py` makes it, for any country and town
 - `world_keeper/world.py`: every country, and the map that zooms to the place. `flags/` and `maps/` come from flag-icons (MIT licence) and Natural Earth (public domain), built by `make_world.py`
 - `world_keeper/folk.py`, `stage.py`: story characters, and the light, snow and captions
-- `world_keeper/stories/japan_1915/`: sample story, with pictures, facts and sources
+- `world_keeper/stories/japan_1915/`: sample story: `draft.mp4`, pictures, facts and sources. `story.py` turns its scenes into the moving draft with sound
 - `world_keeper/props.py`: the wheel, flags and map. `basement.py`: the 3D room. `scene.py`: joins them in one cartoon look
 - `world_keeper/countries.json`, `world_keeper/globe_logo.json`: the map shapes (Natural Earth map data, public domain)
 
@@ -31,6 +31,7 @@ To make the opening video (the camera move takes Blender about 6 minutes, and is
 mkdir -p frames
 ../blender/blender -b --factory-startup -P basement.py -- "frames/p_##.exr" 1080 1920 10 $(python3 -c "print(*[round(1.25*(1-i/17),4) for i in range(18)])")
 python3 opening.py frames opening_test.mp4 spots/japan_tomamae.json
+python3 story.py stories/japan_1915 stories/japan_1915/draft.mp4 opening_test.mp4
 ```
 
 ## Ball test

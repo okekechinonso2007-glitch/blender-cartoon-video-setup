@@ -26,9 +26,10 @@ The zip's instructions must make Claude stop and ask the owner for, in this orde
 - **Shape:** tall, 1080x1920. Keep faces and captions clear of the app buttons (right edge and bottom fifth).
 - **The boy is only the hook.** He opens each video so people know the channel: he spins the wheel, it lands on
   the country, the story starts, and he is gone. The story has its own new characters.
-- **Opening video:** `world_keeper/opening.py` makes it for any country (10 seconds in the basement, 3 on the map).
-  The owner approved it: keep the big question at the top and the red light on the boy. Its sound is a stand-in until the
+- **Opening video:** `world_keeper/opening.py` makes it for any country. **6 seconds in all, never longer:**
+  he is already gripping the wheel on the first frame, spins at once, country, map, pin in the town. Viewers scroll away from slow hooks. Keep the big question at the top and the red light on the boy. Its sound is a stand-in until the
   owner gives theirs. They like it, but want the zip's sound **more horrific**.
+- **Title question:** "What if you were born... in Japan?" The owner said the question is good.
 - **Any country, exact place:** never stop at the country. The map zooms into the state or town (a file in `spots/` says where).
 - **Audience: the US.** Do not build the channel around African stories.
 - **Name the exact country,** never a group such as "Arab". Stories are about events; never blame a people or a religion.
@@ -44,18 +45,13 @@ The zip's instructions must make Claude stop and ask the owner for, in this orde
 - **Method:** 2D characters and captions drawn in code, 3D room, lighting and camera in Blender.
 - **The basement:** one reusable room. Desk and chair, one lamp, bookshelves, maps, pinned flags, and
   the spinning wheel in front of him.
-- **First test:** 10 seconds.
-  - 0-2s: wide shot of the basement, lamp on the boy
-  - 2-4s: camera moves closer, he reaches for the wheel
-  - 4-7s: it spins and clicks
-  - 7-10s: it slows, a country is picked, red light fills his face
 - **Captions:** large, 1 to 4 words at a time, in time with the voice.
 - **Voiceover:** the owner makes it in a separate voice app and uploads it. The zip asks for it after the script is approved.
 
 ## Order of work (stop for the owner's OK after each step)
 1. Character picture
 2. Basement and wheel picture
-3. 10-second test of the opening
+3. Test of the opening
 4. Story style: new characters and places in the same look, as pictures
 5. The zip: instructions, tools, sounds, then a full trial run of it
 
@@ -70,8 +66,6 @@ The zip must carry the same rule: never render a full video before its scene pic
   unless they say so.
 
 ## Still open
-- Video length (reference videos run about 1.5 to 2 minutes or more)
+- Video length (the Japan draft is 83 seconds with its opening; waiting for the owner to say if that feels right)
 - The boy's name
-- Title: "What if you were born in..." (now) or "Where will you be born next?" (close to the reference channel's line)
-- Opening length: 13 seconds now, could be cut to about 8
-- OK on the sample story pictures in `world_keeper/stories/japan_1915/`
+- OK on the Japan story draft (`world_keeper/stories/japan_1915/`, made by `story.py`). The owner likes this bear and hunter kind of story

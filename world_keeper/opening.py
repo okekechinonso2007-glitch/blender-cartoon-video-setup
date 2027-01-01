@@ -1,4 +1,4 @@
-"""The 10-second opening: the boy spins the wheel and it lands on a country.
+"""The 6-second opening: the boy spins the wheel and it lands on a country.
 
 python3 opening.py PLATES_FOLDER OUT.mp4 SPOT.json        make the video
 python3 opening.py PLATES_FOLDER OUT.png SPOT.json 0.5 3  look at a few moments (seconds) side by side
@@ -16,7 +16,10 @@ import world
 from props import pointer, wheel_base, wheel_disc, wheel_light
 from scene import H, W, drawn, load, over, pool, room
 
-FPS, LENGTH, FAR = 24, 13.0, 1.25
+FPS, LENGTH, FAR = 24, 6.0, 1.25
+# Real seconds -> the moment of the act. Change the top row to make any part faster or slower.
+REAL = [0, .30, 2.15, 3.05, 4.05, 6.0]        # start, lets go, wheel stops, falls into the map, pin hits, end
+ACT = [3.60, 4.05, 8.75, 9.95, 11.55, 13.0]
 DIVE, PIN = 9.95, 11.55                       # when we fall into the map, and when the pin hits
 SPIN, STOP = 4.05, 8.75                       # when he lets go, and when the wheel stops
 VP = (540, 899)                               # the point the camera moves towards
@@ -31,16 +34,20 @@ def go(t, a, b): return ease((t - a) / (b - a))
 def mix(a, b, f): return a + (b - a) * f
 
 
+def act(t): return float(np.interp(t, REAL, ACT))
+def real(t): return float(np.interp(t, ACT, REAL))
+
+
 def camera(t):
     """Metres the camera is behind its close-up place. Below 0 is closer still."""
-    return FAR * (1 - go(t, .4, 3.9)) - .12 * go(t, 4, 8.6) - .16 * go(t, 8.7, 10.3)
+    return FAR * .5 * (1 - go(t, 2.9, 6.6)) - .12 * go(t, 5, 8.6) - .16 * go(t, 8.7, 10.3)
 
 
 def turn(t, target):
     """How far the wheel has spun."""
     pull = -.24 * go(t, 3.62, 3.98)
     if t < SPIN: return pull
-    total = 2 * math.pi * 4 - target * STEP + .24 - .08        # stops just past a peg, for suspense
+    total = 2 * math.pi * 3 - target * STEP + .24 - .08        # stops just past a peg, for suspense
     u = min(1, (t - SPIN) / (STOP - SPIN))
     a = -.24 + total * (1 - (1 - u) ** 2.3) * min(1, .35 + u * 18)
     if t > STOP:                                                                # rolls back off the last peg
@@ -138,6 +145,7 @@ def place_frame(t, spot):
 
 
 def frame(folder, t, spot):
+    t = act(t)
     if t >= DIVE: img = place_frame(t, spot)
     else: img = _basement(folder, t, spot)
     if t < DIVE and t > DIVE - .3:                                              # fall into the winning country
@@ -198,7 +206,7 @@ def _basement(folder, t, spot):
     glow = target if won and (t > STOP + .55 or int((t - STOP) * 12) % 2) else None
     f = drawn(lambda c: (c.translate(wx, wy), c.scale(kw, kw), wheel_base(c, 372)))
     behind = drawn(lambda c: [hand(c, x, y, q, s, r, g) for q, x, y, s, r, g in spots if g < .5])
-    d = turned(disc(names, glow), wx, wy, wr, turn(t, target), turn(t + .6 / FPS, target))
+    d = turned(disc(names, glow), wx, wy, wr, turn(t, target), turn(act(real(t) + .6 / FPS), target))
     def top(c):
         c.save(); c.translate(wx, wy); c.scale(kw, kw); wheel_light(c, 372)
         pointer(c, 0, -402, .95, kick(t, target)); c.restore()
@@ -219,14 +227,14 @@ def _basement(folder, t, spot):
     img = 1 - (1 - np.clip(img, 0, 1)) * glows
     # ---- words ----
     def text(c):
-        a = go(t, .55, .75) * (1 - go(t, 2.75, 2.95))
+        a = 1 - go(t, 7.6, 8.1)
         if a > 0:
-            words(c, 'WHAT IF YOU', 540, 190, 92 + 5 * t, a=a); words(c, 'WERE BORN...', 540, 302, 92 + 5 * t, '#e0a13c', go(t, .95, 1.15) * a)
+            words(c, 'WHAT IF YOU', 540, 190, 96 + 3 * (t - 3.6), a=a); words(c, 'WERE BORN...', 540, 302, 96 + 3 * (t - 3.6), '#e0a13c', a)
         k = t - STOP - .35
         if k > 0:
             pop = 1 + .55 * math.exp(-11 * k) * math.cos(16 * k); a = min(1, k * 12); size = min(156, 1250 / (len(country) + 1))
             words(c, '...IN THE' if country in THE else '...IN', 540, 120, 70, a=a); words(c, country + '?', 540, 226, size * pop, '#e0a13c', a, -.03)
-    if .5 < t < 3.6 or t > STOP: img = over(img, drawn(text))
+    if t < 8.1 or t > STOP: img = over(img, drawn(text))
     return img
 
 
@@ -234,13 +242,11 @@ def _basement(folder, t, spot):
 def sound(path, spot):
     sr = 44100; n = int(LENGTH * sr); tt = np.arange(n) / sr; r = np.random.default_rng(2); out = np.zeros(n)
     target = spot['wheel'].index(spot['country'].upper())
-    def put(t, s, v): i = int(t * sr); s = s[:max(0, n - i)]; out[i:i + len(s)] += s * v
+    def put(t, s, v): i = int(real(t) * sr); s = s[:max(0, n - i)]; out[i:i + len(s)] += s * v
     def hit(f, dec, dur): x = np.arange(int(dur * sr)) / sr; return np.sin(2 * np.pi * f * x) * np.exp(-x * dec)
     low = lambda x, k: np.convolve(x, np.ones(k) / k, 'same')
     out += .05 * np.sin(2 * np.pi * 46 * tt) * (1 + .4 * np.sin(2 * np.pi * .21 * tt)) + .035 * np.sin(2 * np.pi * 69.3 * tt + np.sin(tt * 1.3)) + .10 * low(r.normal(0, 1, n), 220)
-    out += .018 * np.sin(2 * np.pi * (277 + 1.5 * np.sin(tt * 4)) * tt) * np.clip((tt - 6) / 2.6, 0, 1) * (tt < STOP)        # thin rising worry
-    for t, d in ((.2, .09), (.37, .09), (.5, .14)):                             # lamp buzz
-        x = np.arange(int(d * sr)) / sr; put(t, np.sign(np.sin(2 * np.pi * 120 * x)) * np.exp(-x * 20), .16); put(t, hit(2600, 260, .03), .4)
+    out += .018 * np.sin(2 * np.pi * (277 + 1.5 * np.sin(tt * 4)) * tt) * np.clip((tt - .8) / 1.2, 0, 1) * (tt < REAL[2])        # thin rising worry
     grid = np.arange(SPIN - .5, LENGTH, 1 / 2000); pos = np.floor(np.array([turn(x, target) for x in grid]) / STEP + .5)
     clicks = [grid[i + 1] for i in np.nonzero(np.diff(pos) > 0)[0]]
     for i, t in enumerate(clicks):                                              # one wooden tick for each peg that passes
@@ -250,7 +256,7 @@ def sound(path, spot):
     x = np.arange(int(1.3 * sr)) / sr; e = STOP + .35
     put(e, np.sin(2 * np.pi * (38 * x + 9 * (1 - np.exp(-x * 9)))) * np.exp(-x * 2.6), .6)
     for f, v in ((311, .10), (329.6, .09), (622, .05), (739, .035)): put(e, hit(f, 2.0, 1.3), v)
-    x = np.arange(int(.5 * sr)) / sr; put(DIVE - .35, (r.normal(0, 1, len(x)) - low(r.normal(0, 1, len(x)), 15)) * (x / .5) ** 2 * np.exp(-np.clip(x - .42, 0, 1) * 60), .2)
+    x = np.arange(int(.5 * sr)) / sr; put(DIVE - .55, (r.normal(0, 1, len(x)) - low(r.normal(0, 1, len(x)), 15)) * (x / .5) ** 2 * np.exp(-np.clip(x - .42, 0, 1) * 60), .2)
     x = np.arange(int(1.4 * sr)) / sr; put(PIN, np.sin(2 * np.pi * (44 * x + 6 * (1 - np.exp(-x * 14)))) * np.exp(-x * 3.2), .6); put(PIN, hit(1250, 60, .1) + hit(520, 45, .1), .5)
     for f, v in ((207.6, .09), (220, .08), (233, .07), (466, .03)): put(PIN, hit(f, 1.6, 1.4), v)
     out *= np.clip(tt / .05, 0, 1) * np.clip((LENGTH - tt) / .25, 0, 1); out = np.tanh(out * 1.5); out *= .84 / np.abs(out).max()
