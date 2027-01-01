@@ -49,6 +49,11 @@ def flag(c, name, x, y, w, h, line=4):
         y_shape(.34, CREAM); y_shape(.2, GREEN)
         for s, k in ((.30, GOLD), (.22, BLACK)):
             c.move_to(x - 2, y + h * (.5 - s)); c.line_to(x + w * s * 1.0, y + h / 2); c.line_to(x - 2, y + h * (.5 + s)); c.close_path(); fill(c, k)
+    else:                                                                       # every other country: a real flag, aged a little
+        from world import find
+        im = cairo.ImageSurface.create_from_png(f'{HERE}/flags/{find(name)}.png')
+        c.save(); c.translate(x, y); c.scale(w / im.get_width(), h / im.get_height()); c.set_source_surface(im); c.paint(); c.restore()
+        c.rectangle(x, y, w, h); fill(c, '#6b4a26', .30)
     c.restore()
     if line: c.rectangle(x, y, w, h); stroke(c, w=line)
 

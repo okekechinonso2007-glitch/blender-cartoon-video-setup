@@ -1,22 +1,29 @@
 """The 10-second opening: the boy spins the wheel and it lands on a country.
 
-python3 opening.py PLATES_FOLDER OUT.mp4 [COUNTRY]        make the video
-python3 opening.py PLATES_FOLDER OUT.png [COUNTRY] 0.5 3  look at a few moments (seconds) side by side
+python3 opening.py PLATES_FOLDER OUT.mp4 SPOT.json        make the video
+python3 opening.py PLATES_FOLDER OUT.png SPOT.json 0.5 3  look at a few moments (seconds) side by side
+
+SPOT.json says where the story happens. Any country works:
+  {"country": "Japan", "state": "Hokkaido", "town": "Tomamae", "year": "1915", "lat": 44.3, "lon": 141.65}
+state, town, year, lat and lon may be left out. Towns that are not in maps/ need lat and lon.
 """
-import glob, math, os, subprocess, sys, wave
+import glob, json, math, os, subprocess, sys, wave
 from multiprocessing import Pool
 import cairocffi as cairo
 import cv2, numpy as np
 from character import INK as INK_HEX, boy_at_wheel, hand, rgba, sleeve
-from props import WEDGES, pointer, wheel_base, wheel_disc, wheel_light
+import world
+from props import pointer, wheel_base, wheel_disc, wheel_light
 from scene import H, W, drawn, load, over, pool, room
 
-FPS, LENGTH, FAR = 24, 10.0, 1.25
+FPS, LENGTH, FAR = 24, 13.0, 1.25
+DIVE, PIN = 9.95, 11.55                       # when we fall into the map, and when the pin hits
 SPIN, STOP = 4.05, 8.75                       # when he lets go, and when the wheel stops
 VP = (540, 899)                               # the point the camera moves towards
 NEAR_BOY, NEAR_WHEEL = 2.6, 1.5               # how far the boy and the wheel are from the camera, close up
-STEP = 2 * math.pi / len(WEDGES)
-LIGHT = {'JAPAN': (.95, .16, .10), 'CHINA': (.95, .16, .10), 'NIGERIA': (.15, .75, .30), 'FRANCE': (.25, .40, .95)}
+STEP = 2 * math.pi / 12
+RED = (.95, .16, .10)                         # the red glow on his face: the channel's signature
+THE = ('USA', 'UNITED STATES', 'NETHERLANDS', 'PHILIPPINES', 'BAHAMAS', 'CZECH REPUBLIC', 'DOMINICAN REPUBLIC', 'MALDIVES', 'UNITED ARAB EMIRATES')
 
 
 def ease(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
@@ -100,8 +107,53 @@ def words(c, s, x, y, size, col='#efe6cf', a=1.0, rot=0.0):
     c.set_source_rgba(*rgba(INK_HEX, a)); c.set_line_width(size * .2); c.stroke_preserve(); c.set_source_rgba(*rgba(col, a)); c.fill(); c.restore()
 
 
-def frame(folder, t, country='JAPAN'):
-    target = WEDGES.index(country); back = camera(t)
+def place_frame(t, spot):
+    """The map: fall from the whole country to the exact state or town, then the pin stabs it."""
+    u = t - DIVE; z = ease((u - .15) / 1.35) ** 1.15; where = world.place(*[spot.get(k) for k in ('country', 'state', 'town', 'lat', 'lon')])
+    hit = t - PIN; drop = 1 - min(1, max(0, (t - PIN + .22) / .22)); spotxy = []
+    col, _ = drawn(lambda c: spotxy.append(world.draw_map(c, W, H, where, z + .05 * max(0, u - 1.5), red=go(u, .5, 1.1))))
+    img = col.copy(); x, y = spotxy[0]
+    def pin(c):
+        if t > PIN - .22:
+            if hit > 0:
+                for i in range(7):                                              # cracks where it lands
+                    a = i * .9 + .4; n = (34 + 23 * (i % 3)) * min(1, hit * 14)
+                    c.move_to(x + 9 * math.cos(a), y + 9 * math.sin(a)); c.line_to(x + n * math.cos(a + .2), y + n * math.sin(a + .2))
+                c.set_source_rgba(*rgba(INK_HEX)); c.set_line_width(6); c.stroke()
+            pointer(c, x, y - 100 - 700 * drop ** 2, 2.3, .05 * math.exp(-9 * max(0, hit)) * math.sin(60 * max(0, hit)))
+    img = over(img, drawn(pin))
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); d = np.hypot((xx - x) / 800, (yy - y) / 1000)[..., None]
+    fl = 1 + .04 * math.sin(t * 13) * math.sin(t * 7.3)
+    img = img * np.array([1.06, .90, .70], np.float32) * np.clip(1.05 * fl - d * .95, .05, 1)
+    img = img * min(1, .1 + u * 6)
+    if hit > 0: img = img * (1 + .5 * math.exp(-hit * 14))
+    town, state, year = spot.get('town'), spot.get('state'), str(spot.get('year', '') or '')
+    big = (town or state or '').upper(); small = ', '.join(s for s in ((state if town else spot['country']) or spot['country'], year) if s).upper()
+    def text(c):
+        if u < 1.45: words(c, spot['country'].upper(), 540, 250, min(150, 1300 / (len(spot['country']) + 1)), a=min(1, u * 6) * (1 - go(u, 1.25, 1.45)))
+        elif hit > 0 and big:
+            p = 1 + .5 * math.exp(-12 * hit) * math.cos(16 * hit); words(c, big, 540, 240, min(150, 1300 / (len(big) + 1)) * p, '#e0a13c', min(1, hit * 14), -.03)
+            words(c, small, 540, 372, min(72, 1500 / len(small)), a=go(hit, .22, .4))
+    return over(img, drawn(text))
+
+
+def frame(folder, t, spot):
+    if t >= DIVE: img = place_frame(t, spot)
+    else: img = _basement(folder, t, spot)
+    if t < DIVE and t > DIVE - .3:                                              # fall into the winning country
+        k = ((t - DIVE + .3) / .3) ** 2; s = 1 + 5 * k; acc = 0
+        for i in range(4):
+            q = s * (1 + .09 * i * k); acc = acc + cv2.warpAffine(img, np.float32([[q, 0, 540 - 540 * q], [0, q, 1130 - 1130 * q]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
+        img = acc / 4 * (1 - .85 * k)
+    h = t - PIN
+    if 0 < h < .4:                                                              # the hit shakes the screen
+        a = 16 * math.exp(-h * 11); img = cv2.warpAffine(img, np.float32([[1, 0, a * math.sin(h * 95)], [0, 1, a * math.cos(h * 80)]]), (W, H), borderMode=cv2.BORDER_REPLICATE)
+    img = img + np.random.default_rng(int(t * FPS) % 5).normal(0, .009, (H, W, 1)).astype(np.float32)
+    return (np.clip(img, 0, 1) * 255).astype(np.uint8)
+
+
+def _basement(folder, t, spot):
+    country = spot['country'].upper(); names = spot['wheel']; target = names.index(country); back = camera(t)
     img, z = room_at(folder, back)
     kb, kw = NEAR_BOY / (NEAR_BOY + back), NEAR_WHEEL / (NEAR_WHEEL + back)
     at = lambda x, y, k: (VP[0] + (x - VP[0]) * k, VP[1] + (y - VP[1]) * k)
@@ -138,15 +190,15 @@ def frame(folder, t, country='JAPAN'):
     shade = np.clip(1.1 - (xx - 330) / 1500 - np.clip(yy - 900, 0, None) / 2600, .5, 1.1)[..., None]
     warm = np.array([1.05, .96, .86], np.float32)
     img = over(img, b, shade * warm)
-    if won:                                                                     # the country's colour lights his face from below
-        k = go(t, STOP + .12, STOP + .5) * (.92 + .08 * math.sin(t * 11)); col = np.array(LIGHT.get(country, (.95, .7, .25)), np.float32)
+    if won:                                                                     # the red glow lights his face from below
+        k = go(t, STOP + .12, STOP + .5) * (.92 + .08 * math.sin(t * 11)); col = np.array(RED, np.float32)
         lit = pool(540, wy - wr, 1000 * kb) ** .5; img = img * (1 - .45 * k * (1 - lit))
         img = img * (1 - .55 * k * lit * (1 - col)) + .34 * k * lit * col * (.25 + b[1] * .75)
     # ---- the wheel ----
     glow = target if won and (t > STOP + .55 or int((t - STOP) * 12) % 2) else None
     f = drawn(lambda c: (c.translate(wx, wy), c.scale(kw, kw), wheel_base(c, 372)))
     behind = drawn(lambda c: [hand(c, x, y, q, s, r, g) for q, x, y, s, r, g in spots if g < .5])
-    d = turned(disc(WEDGES, glow), wx, wy, wr, turn(t, target), turn(t + .6 / FPS, target))
+    d = turned(disc(names, glow), wx, wy, wr, turn(t, target), turn(t + .6 / FPS, target))
     def top(c):
         c.save(); c.translate(wx, wy); c.scale(kw, kw); wheel_light(c, 372)
         pointer(c, 0, -402, .95, kick(t, target)); c.restore()
@@ -172,17 +224,16 @@ def frame(folder, t, country='JAPAN'):
             words(c, 'WHAT IF YOU', 540, 190, 92 + 5 * t, a=a); words(c, 'WERE BORN...', 540, 302, 92 + 5 * t, '#e0a13c', go(t, .95, 1.15) * a)
         k = t - STOP - .35
         if k > 0:
-            pop = 1 + .55 * math.exp(-11 * k) * math.cos(16 * k); a = min(1, k * 12); size = min(156, 1300 / (len(country) + 1))
-            words(c, '...IN', 540, 120, 70, a=a); words(c, country + '?', 540, 226, size * pop, '#e0a13c', a, -.03)
+            pop = 1 + .55 * math.exp(-11 * k) * math.cos(16 * k); a = min(1, k * 12); size = min(156, 1250 / (len(country) + 1))
+            words(c, '...IN THE' if country in THE else '...IN', 540, 120, 70, a=a); words(c, country + '?', 540, 226, size * pop, '#e0a13c', a, -.03)
     if .5 < t < 3.6 or t > STOP: img = over(img, drawn(text))
-    img = img + np.random.default_rng(int(t * FPS) % 5).normal(0, .009, (H, W, 1)).astype(np.float32)
-    return (np.clip(img, 0, 1) * 255).astype(np.uint8)
+    return img
 
 
 # ---- practice sound, made from scratch. The owner's own music and sounds replace this later. ----
-def sound(path, country):
+def sound(path, spot):
     sr = 44100; n = int(LENGTH * sr); tt = np.arange(n) / sr; r = np.random.default_rng(2); out = np.zeros(n)
-    target = WEDGES.index(country)
+    target = spot['wheel'].index(spot['country'].upper())
     def put(t, s, v): i = int(t * sr); s = s[:max(0, n - i)]; out[i:i + len(s)] += s * v
     def hit(f, dec, dur): x = np.arange(int(dur * sr)) / sr; return np.sin(2 * np.pi * f * x) * np.exp(-x * dec)
     low = lambda x, k: np.convolve(x, np.ones(k) / k, 'same')
@@ -199,6 +250,9 @@ def sound(path, country):
     x = np.arange(int(1.3 * sr)) / sr; e = STOP + .35
     put(e, np.sin(2 * np.pi * (38 * x + 9 * (1 - np.exp(-x * 9)))) * np.exp(-x * 2.6), .6)
     for f, v in ((311, .10), (329.6, .09), (622, .05), (739, .035)): put(e, hit(f, 2.0, 1.3), v)
+    x = np.arange(int(.5 * sr)) / sr; put(DIVE - .35, (r.normal(0, 1, len(x)) - low(r.normal(0, 1, len(x)), 15)) * (x / .5) ** 2 * np.exp(-np.clip(x - .42, 0, 1) * 60), .2)
+    x = np.arange(int(1.4 * sr)) / sr; put(PIN, np.sin(2 * np.pi * (44 * x + 6 * (1 - np.exp(-x * 14)))) * np.exp(-x * 3.2), .6); put(PIN, hit(1250, 60, .1) + hit(520, 45, .1), .5)
+    for f, v in ((207.6, .09), (220, .08), (233, .07), (466, .03)): put(PIN, hit(f, 1.6, 1.4), v)
     out *= np.clip(tt / .05, 0, 1) * np.clip((LENGTH - tt) / .25, 0, 1); out = np.tanh(out * 1.5); out *= .84 / np.abs(out).max()
     with wave.open(path, 'wb') as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((out * 32767).astype('<i2').tobytes())
 
@@ -207,16 +261,17 @@ def _job(a): cv2.setNumThreads(1); return frame(*a)
 
 
 if __name__ == '__main__':
-    folder, out = sys.argv[1:3]; country = sys.argv[3] if len(sys.argv) > 3 else 'JAPAN'
+    folder, out = sys.argv[1:3]; spot = json.load(open(sys.argv[3])); spot.setdefault('wheel', world.wheel_for(spot['country']))
+    world.place(*[spot.get(k) for k in ('country', 'state', 'town', 'lat', 'lon')])  # stop now if the place is unknown
     exrs = sorted(glob.glob(os.path.join(folder, 'p_*.exr'))); todo = [(f, FAR * (1 - i / (len(exrs) - 1))) for i, f in enumerate(exrs) if not os.path.exists(f[:-4] + '.npz')]
     with Pool(4) as pool_:
         pool_.map(prepare, todo)
         if out.endswith('.png'):
-            fr = pool_.map(_job, [(folder, float(t), country) for t in sys.argv[4:]])
-            fr = [cv2.resize(f, (540, 960), interpolation=cv2.INTER_AREA) for f in fr]; rows = [np.hstack(fr[i:i + 4]) for i in range(0, len(fr), 4)]
+            fr = pool_.map(_job, [(folder, float(t), spot) for t in sys.argv[4:]])
+            fr = [cv2.resize(f, (540, 960), interpolation=cv2.INTER_AREA) for f in fr]; fr += [np.zeros_like(fr[0])] * (-len(fr) % 4) if len(fr) > 4 else []; rows = [np.hstack(fr[i:i + 4]) for i in range(0, len(fr), 4)]
             cv2.imwrite(out, np.vstack(rows)[..., ::-1]); sys.exit()
-        wav = out[:-4] + '.wav'; sound(wav, country)
+        wav = out[:-4] + '.wav'; sound(wav, spot)
         ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav,
                                '-c:v', 'libx264', '-crf', '19', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
-        for f in pool_.imap(_job, [(folder, i / FPS, country) for i in range(int(LENGTH * FPS))]): ff.stdin.write(f.tobytes())
+        for f in pool_.imap(_job, [(folder, i / FPS, spot) for i in range(int(LENGTH * FPS))]): ff.stdin.write(f.tobytes())
         ff.stdin.close(); ff.wait()

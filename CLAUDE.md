@@ -14,7 +14,8 @@ So the zip must work on its own, for a beginner on a phone, and must not need Bl
 (the basement) is rendered here and packed in as pictures.
 
 The zip's instructions must make Claude stop and ask the owner for, in this order:
-1. which country or topic (or offer researched ideas)
+1. which country or topic, or offer a few researched true stories. The story comes first: its country then goes on the wheel,
+   and its state and town go on the map
 2. OK on the script
 3. the **voiceover** file
 4. the **background music** and any **sound effects** of their own (fall back to the built-in ones if they say skip)
@@ -25,7 +26,12 @@ The zip's instructions must make Claude stop and ask the owner for, in this orde
 - **Shape:** tall, 1080x1920. Keep faces and captions clear of the app buttons (right edge and bottom fifth).
 - **The boy is only the hook.** He opens each video so people know the channel: he spins the wheel, it lands on
   the country, the story starts, and he is gone. The story has its own new characters.
-- **Opening video:** `world_keeper/opening.py` makes the 10 seconds for any country. Its sound is a stand-in until the owner gives theirs.
+- **Opening video:** `world_keeper/opening.py` makes it for any country (10 seconds in the basement, 3 on the map).
+  The owner approved it: keep the big question at the top and the red light on the boy. Its sound is a stand-in until the
+  owner gives theirs. They like it, but want the zip's sound **more horrific**.
+- **Any country, exact place:** never stop at the country. The map zooms into the state or town (a file in `spots/` says where).
+- **Audience: the US.** Do not build the channel around African stories.
+- **Name the exact country,** never a group such as "Arab". Stories are about events; never blame a people or a religion.
 - **Opening picture:** `world_keeper/opening_scene.png`. The pointer above the wheel picks the country.
 - **Story shape:** told to the viewer as "you", in short present-tense lines. New picture every 2 to 3 seconds,
   many close-ups (eyes, hands, feet), one warm light in a dark scene, slow camera moves. Near the end, say what
@@ -42,7 +48,7 @@ The zip's instructions must make Claude stop and ask the owner for, in this orde
   - 0-2s: wide shot of the basement, lamp on the boy
   - 2-4s: camera moves closer, he reaches for the wheel
   - 4-7s: it spins and clicks
-  - 7-10s: it slows, a country is picked, its colours light his face
+  - 7-10s: it slows, a country is picked, red light fills his face
 - **Captions:** large, 1 to 4 words at a time, in time with the voice.
 - **Voiceover:** the owner makes it in a separate voice app and uploads it. The zip asks for it after the script is approved.
 
@@ -66,3 +72,6 @@ The zip must carry the same rule: never render a full video before its scene pic
 ## Still open
 - Video length (reference videos run about 1.5 to 2 minutes or more)
 - The boy's name
+- Title: "What if you were born in..." (now) or "Where will you be born next?" (close to the reference channel's line)
+- Opening length: 13 seconds now, could be cut to about 8
+- OK on the sample story pictures in `world_keeper/stories/japan_1915/`
